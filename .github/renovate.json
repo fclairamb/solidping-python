@@ -22,8 +22,7 @@
     },
     {
       "matchManagers": [
-        "pep621",
-        "uv"
+        "pep621"
       ],
       "matchUpdateTypes": [
         "minor",
