@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # setup-python resolves "3.x" to the latest release; uv's python-version input doesn't.
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         id: python
         with:
           python-version: ${{ matrix.python-version }}
