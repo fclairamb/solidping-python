@@ -154,6 +154,13 @@ fclairamb/solidping at v0.59.0, the latest release, 20.7k lines, 321 operations)
    code to own than `openapi-python-client` or `openapi-generator`, whose outputs need
    `attrs`/`pydantic`/`urllib3` and a wrapping layer to hide their surface.
 
+## Resolved open questions
+
+1. **Which generator?** Use a small in-repo generator (`scripts/generate.py`) that emits plain
+   models plus an operation table, so the runtime depends on `httpx` only and unknown fields and
+   open enum values are kept by construction. Do not use `openapi-python-client` or
+   `openapi-generator`. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #4. The implementing PR body **must** carry a `Closes #4` line so the
