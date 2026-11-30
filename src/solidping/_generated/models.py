@@ -2302,6 +2302,20 @@ class CursorPagination(Model):
     size: int | None = None
 
 
+class DeclareIncidentRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("title", "severity", "description", "check", "checkGroup")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "severity": ("critical", "major", "minor")
+    }
+
+    title: str | None = None
+    severity: str | None = None
+    description: str | None = None
+    check: str | None = None
+    checkGroup: str | None = None
+
+
 class DeleteOrgRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("slug",)
 
@@ -3280,6 +3294,11 @@ class IncidentDetail(Model):
         "checkUid",
         "checkSlug",
         "checkName",
+        "source",
+        "severity",
+        "postmortem",
+        "postmortemUpdatedAt",
+        "postmortemUpdatedBy",
         "kind",
         "state",
         "startedAt",
@@ -3305,6 +3324,8 @@ class IncidentDetail(Model):
     }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "source": ("check", "declared"),
+        "severity": ("critical", "major", "minor"),
         "kind": ("check", "slo_burn", "degraded"),
         "state": ("active", "resolved"),
     }
@@ -3314,6 +3335,11 @@ class IncidentDetail(Model):
     checkUid: str | None = None
     checkSlug: str | None = None
     checkName: str | None = None
+    source: str | None = None
+    severity: str | None = None
+    postmortem: str | None = None
+    postmortemUpdatedAt: str | None = None
+    postmortemUpdatedBy: str | None = None
     kind: str | None = None
     state: str | None = None
     startedAt: str | None = None
@@ -3369,6 +3395,12 @@ class IncidentListResponse(Model):
 
     data: list[IncidentDetail] | None = None
     pagination: CursorPagination | None = None
+
+
+class IncidentPostmortemRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("postmortem",)
+
+    postmortem: str | None = None
 
 
 class IncidentPublication(Model):
@@ -5953,12 +5985,14 @@ class StatusPageSectionSelector(Model):
 class StatusPageSettings(Model):
     """Per-page display customization. Typed rather than a free-form map; unknown keys are rejected on write (VALIDATION_ERROR)."""
 
-    _fields: ClassVar[tuple[str, ...]] = ("availability",)
+    _fields: ClassVar[tuple[str, ...]] = ("availability", "theme")
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
-        "availability": ("one", "AvailabilitySettings")
+        "availability": ("one", "AvailabilitySettings"),
+        "theme": ("one", "ThemeSettings"),
     }
 
     availability: AvailabilitySettings | None = None
+    theme: ThemeSettings | None = None
 
 
 class StatusPageSubscribeRequest(Model):
@@ -6303,6 +6337,48 @@ class TestEmailResponse(Model):
 
     sent: bool | None = None
     message: str | None = None
+
+
+class ThemeSettings(Model):
+    """Structured theme of a status page, rendered by status0 as CSS variables."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("radius", "light", "dark")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "light": ("one", "ThemeTokens"),
+        "dark": ("one", "ThemeTokens"),
+    }
+
+    radius: int | None = None
+    light: ThemeTokens | None = None
+    dark: ThemeTokens | None = None
+
+
+class ThemeTokens(Model):
+    """Colour overrides of one mode, each a"""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "brand",
+        "primary",
+        "background",
+        "foreground",
+        "card",
+        "cardForeground",
+        "border",
+        "statusOk",
+        "statusWarning",
+        "statusError",
+    )
+
+    brand: str | None = None
+    primary: str | None = None
+    background: str | None = None
+    foreground: str | None = None
+    card: str | None = None
+    cardForeground: str | None = None
+    border: str | None = None
+    statusOk: str | None = None
+    statusWarning: str | None = None
+    statusError: str | None = None
 
 
 class Token(Model):
