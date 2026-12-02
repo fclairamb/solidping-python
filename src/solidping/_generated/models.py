@@ -731,6 +731,20 @@ class BulkCheckChanges(Model):
     recoveryPeriodSeconds: int | None = None
 
 
+class BulkCreateStatusPageResourcesRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("checkUids",)
+
+    checkUids: list[str] | None = None
+
+
+class BulkCreateStatusPageResourcesResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("created", "skipped")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"created": ("list", "StatusPageResource")}
+
+    created: list[StatusPageResource] | None = None
+    skipped: list[str] | None = None
+
+
 class ChangePasswordRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("currentPassword", "newPassword", "email")
 
@@ -752,7 +766,11 @@ class Channel(Model):
         "settingsPrivateKeys",
         "createdAt",
         "updatedAt",
+        "lastDeliveryError",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "lastDeliveryError": ("one", "ChannelLastDeliveryError")
+    }
 
     uid: str | None = None
     type: str | None = None
@@ -765,6 +783,18 @@ class Channel(Model):
     settingsPrivateKeys: list[str] | None = None
     createdAt: str | None = None
     updatedAt: str | None = None
+    lastDeliveryError: ChannelLastDeliveryError | None = None
+
+
+class ChannelLastDeliveryError(Model):
+    """Latest failed notification delivery through this channel, not"""
+
+    _fields: ClassVar[tuple[str, ...]] = ("at", "eventType", "error", "httpStatusCode")
+
+    at: str | None = None
+    eventType: str | None = None
+    error: str | None = None
+    httpStatusCode: int | None = None
 
 
 class ChannelListResponse(Model):
@@ -899,6 +929,7 @@ class Check(Model):
             "ntp",
             "rdp",
             "vnc",
+            "socks5",
             "prometheus",
             "private-location",
             "crawl",
@@ -1302,6 +1333,7 @@ class CheckListItem(Model):
             "ntp",
             "rdp",
             "vnc",
+            "socks5",
             "prometheus",
             "private-location",
             "crawl",
@@ -1902,6 +1934,7 @@ class CreateCheckRequest(Model):
             "ntp",
             "rdp",
             "vnc",
+            "socks5",
             "prometheus",
             "private-location",
             "crawl",
@@ -2023,6 +2056,8 @@ class CreateMaintenanceWindowRequest(Model):
         "endAt",
         "recurrence",
         "recurrenceEnd",
+        "statusPageUids",
+        "notifySubscribers",
     )
 
     slug: str | None = None
@@ -2032,6 +2067,8 @@ class CreateMaintenanceWindowRequest(Model):
     endAt: str | None = None
     recurrence: str | None = None
     recurrenceEnd: str | None = None
+    statusPageUids: list[str] | None = None
+    notifySubscribers: bool | None = None
 
 
 class CreateMembershipRequestRequest(Model):
@@ -2170,6 +2207,8 @@ class CreateStatusPageRequest(Model):
         "autoPublish",
         "autoPublishDelaySeconds",
         "publishDegraded",
+        "maintenanceUpcomingDays",
+        "maintenancePastDays",
         "autoResolve",
         "customCss",
         "customDomain",
@@ -2198,6 +2237,8 @@ class CreateStatusPageRequest(Model):
     autoPublish: bool | None = None
     autoPublishDelaySeconds: int | None = None
     publishDegraded: bool | None = None
+    maintenanceUpcomingDays: int | None = None
+    maintenancePastDays: int | None = None
     autoResolve: str | None = None
     customCss: str | None = None
     customDomain: str | None = None
@@ -3861,6 +3902,9 @@ class MaintenanceWindow(Model):
         "recurrence",
         "recurrenceEnd",
         "createdBy",
+        "statusPageUids",
+        "notifySubscribers",
+        "subscribersNotifiedAt",
         "status",
         "nextOccurrences",
         "createdAt",
@@ -3880,6 +3924,9 @@ class MaintenanceWindow(Model):
     recurrence: str | None = None
     recurrenceEnd: str | None = None
     createdBy: str | None = None
+    statusPageUids: list[str] | None = None
+    notifySubscribers: bool | None = None
+    subscribersNotifiedAt: str | None = None
     status: str | None = None
     nextOccurrences: list[MaintenanceWindowOccurrence] | None = None
     createdAt: str | None = None
@@ -5783,6 +5830,8 @@ class StatusPage(Model):
         "autoPublish",
         "autoPublishDelaySeconds",
         "publishDegraded",
+        "maintenanceUpcomingDays",
+        "maintenancePastDays",
         "autoResolve",
         "customCss",
         "customDomain",
@@ -5800,6 +5849,7 @@ class StatusPage(Model):
         "overallStatus",
         "statusCounts",
         "activeIncidents",
+        "maintenance",
         "upcomingMaintenance",
         "overallAvailabilityPct",
     )
@@ -5811,6 +5861,7 @@ class StatusPage(Model):
         "recentUpdates": ("list", "StatusUpdatePublic"),
         "statusCounts": ("one", "StatusCounts"),
         "activeIncidents": ("list", "PublicIncident"),
+        "maintenance": ("one", "StatusPageMaintenance"),
         "upcomingMaintenance": ("list", "PublicMaintenance"),
     }
     # Values known at generation time; any other is accepted.
@@ -5846,6 +5897,8 @@ class StatusPage(Model):
     autoPublish: bool | None = None
     autoPublishDelaySeconds: int | None = None
     publishDegraded: bool | None = None
+    maintenanceUpcomingDays: int | None = None
+    maintenancePastDays: int | None = None
     autoResolve: str | None = None
     customCss: str | None = None
     customDomain: str | None = None
@@ -5863,6 +5916,7 @@ class StatusPage(Model):
     overallStatus: str | None = None
     statusCounts: StatusCounts | None = None
     activeIncidents: list[PublicIncident] | None = None
+    maintenance: StatusPageMaintenance | None = None
     upcomingMaintenance: list[PublicMaintenance] | None = None
     overallAvailabilityPct: float | None = None
 
@@ -5902,6 +5956,21 @@ class StatusPageListResponse(Model):
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "StatusPage")}
 
     data: list[StatusPage] | None = None
+
+
+class StatusPageMaintenance(Model):
+    """The page's maintenance blocks, built from the windows published on this page (an operator picks the pages on the window; nothing is guessed from its checks). Public view paths only; absent on the admin payloads."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("ongoing", "upcoming", "past")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "ongoing": ("list", "PublicMaintenance"),
+        "upcoming": ("list", "PublicMaintenance"),
+        "past": ("list", "PublicMaintenance"),
+    }
+
+    ongoing: list[PublicMaintenance] | None = None
+    upcoming: list[PublicMaintenance] | None = None
+    past: list[PublicMaintenance] | None = None
 
 
 class StatusPageResource(Model):
@@ -6609,6 +6678,8 @@ class UpdateMaintenanceWindowRequest(Model):
         "endAt",
         "recurrence",
         "recurrenceEnd",
+        "statusPageUids",
+        "notifySubscribers",
     )
 
     title: str | None = None
@@ -6617,6 +6688,8 @@ class UpdateMaintenanceWindowRequest(Model):
     endAt: str | None = None
     recurrence: str | None = None
     recurrenceEnd: str | None = None
+    statusPageUids: list[str] | None = None
+    notifySubscribers: bool | None = None
 
 
 class UpdateMemberRequest(Model):
@@ -6807,6 +6880,8 @@ class UpdateStatusPageRequest(Model):
         "autoPublish",
         "autoPublishDelaySeconds",
         "publishDegraded",
+        "maintenanceUpcomingDays",
+        "maintenancePastDays",
         "autoResolve",
         "customCss",
         "customDomain",
@@ -6835,6 +6910,8 @@ class UpdateStatusPageRequest(Model):
     autoPublish: bool | None = None
     autoPublishDelaySeconds: int | None = None
     publishDegraded: bool | None = None
+    maintenanceUpcomingDays: int | None = None
+    maintenancePastDays: int | None = None
     autoResolve: str | None = None
     customCss: str | None = None
     customDomain: str | None = None
@@ -6980,6 +7057,7 @@ class UpsertCheckRequest(Model):
             "ntp",
             "rdp",
             "vnc",
+            "socks5",
             "prometheus",
             "private-location",
             "crawl",
