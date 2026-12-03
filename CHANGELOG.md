@@ -5,10 +5,7 @@
 
 ### Features
 
-* **api:** update dependency fclairamb/solidping to v0.60.0 ([#10](https://github.com/fclairamb/solidping-python/issues/10)) ([8912d6d](https://github.com/fclairamb/solidping-python/commit/8912d6dfefd587b465e881c25fd369017e655e0c))
-* **api:** update dependency fclairamb/solidping to v0.61.0 ([#13](https://github.com/fclairamb/solidping-python/issues/13)) ([cc31411](https://github.com/fclairamb/solidping-python/commit/cc3141167edeb629b7ab0da9694f4db604700aaa))
-* **api:** update dependency fclairamb/solidping to v0.62.0 ([#14](https://github.com/fclairamb/solidping-python/issues/14)) ([ce2f5fa](https://github.com/fclairamb/solidping-python/commit/ce2f5fa7a52d6c65745223119106552be2758edb))
-* **api:** update dependency fclairamb/solidping to v0.62.1 ([#17](https://github.com/fclairamb/solidping-python/issues/17)) ([ce25a50](https://github.com/fclairamb/solidping-python/commit/ce25a50fd78a91cdda5be29e3de2e34efff2c044))
+* **api:** regenerate the SDK from SolidPing v0.62.1 (was v0.59.0): declare incidents by hand and edit their postmortem (with an AI draft), add several checks to a status page section in one call, see a channel's last failed delivery, rotate an agent's sealing key and list sealing recipients, download agent releases, plus SOCKS5 proxies, maintenance windows tied to status pages and new incident fields (source, severity) ([#10](https://github.com/fclairamb/solidping-python/issues/10), [#13](https://github.com/fclairamb/solidping-python/issues/13), [#14](https://github.com/fclairamb/solidping-python/issues/14), [#17](https://github.com/fclairamb/solidping-python/issues/17)) ([8912d6d](https://github.com/fclairamb/solidping-python/commit/8912d6dfefd587b465e881c25fd369017e655e0c), [cc31411](https://github.com/fclairamb/solidping-python/commit/cc3141167edeb629b7ab0da9694f4db604700aaa), [ce2f5fa](https://github.com/fclairamb/solidping-python/commit/ce2f5fa7a52d6c65745223119106552be2758edb), [ce25a50](https://github.com/fclairamb/solidping-python/commit/ce25a50fd78a91cdda5be29e3de2e34efff2c044))
 
 ## 0.1.0 (2026-11-29)
 
