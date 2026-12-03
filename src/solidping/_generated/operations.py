@@ -2544,6 +2544,16 @@ OPERATIONS: dict[str, Operation] = {
         response_model="SupportMessage",
         item_model=None,
     ),
+    "resetCheckHistory": Operation(
+        operation_id="resetCheckHistory",
+        method="DELETE",
+        path="/api/v1/orgs/{org}/checks/{checkUid}/results",
+        path_params=("org", "checkUid"),
+        query_params=("before", "dryRun"),
+        request_model=None,
+        response_model="ResetCheckHistoryResponse",
+        item_model=None,
+    ),
     "resetPassword": Operation(
         operation_id="resetPassword",
         method="POST",

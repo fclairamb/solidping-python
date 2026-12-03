@@ -11,6 +11,15 @@ from typing import Any, ClassVar
 from solidping._model import Model
 
 
+class ComponentImpact:
+    """Known values; the API may return others."""
+
+    OPERATIONAL = "operational"
+    DEGRADED_PERFORMANCE = "degraded_performance"
+    PARTIAL_OUTAGE = "partial_outage"
+    MAJOR_OUTAGE = "major_outage"
+
+
 class AICheckContract(Model):
     _fields: ClassVar[tuple[str, ...]] = ("contract", "model", "usage")
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"usage": ("one", "AIUsage")}
@@ -523,7 +532,10 @@ class AdminUsersListResponse(Model):
 class AppendPublicationUpdateRequest(Model):
     """Updates are APPEND-ONLY: there is deliberately no edit and no delete endpoint for them."""
 
-    _fields: ClassVar[tuple[str, ...]] = ("kind", "title", "bodyMarkdown")
+    _fields: ClassVar[tuple[str, ...]] = ("kind", "title", "bodyMarkdown", "components")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "components": ("list", "ComponentImpactRequest")
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "kind": ("investigating", "identified", "monitoring", "resolved", "maintenance", "info")
@@ -532,6 +544,7 @@ class AppendPublicationUpdateRequest(Model):
     kind: str | None = None
     title: str | None = None
     bodyMarkdown: str | None = None
+    components: list[ComponentImpactRequest] | None = None
 
 
 class ApplyPlanEntry(Model):
@@ -1720,6 +1733,34 @@ class CloneCheckRequest(Model):
     enabled: bool | None = None
 
 
+class ComponentChange(Model):
+    """One impact change an update made. `from` is `operational` when the component was not affected yet; `to` is `operational` when it was removed (resolving closes every level)."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("resourceUid", "name", "from", "to")
+    _aliases: ClassVar[dict[str, str]] = {"from": "from_"}
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "from": ("operational", "degraded_performance", "partial_outage", "major_outage"),
+        "to": ("operational", "degraded_performance", "partial_outage", "major_outage"),
+    }
+
+    resourceUid: str | None = None
+    name: str | None = None
+    from_: str | None = None
+    to: str | None = None
+
+
+class ComponentImpactRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("resourceUid", "impact")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "impact": ("operational", "degraded_performance", "partial_outage", "major_outage")
+    }
+
+    resourceUid: str | None = None
+    impact: str | None = None
+
+
 class Confirm2FARequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("code", "setupToken")
 
@@ -2009,8 +2050,12 @@ class CreateIncidentPublicationRequest(Model):
         "severity",
         "incidentUid",
         "bodyMarkdown",
+        "components",
     )
-    _nested: ClassVar[dict[str, tuple[str, str]]] = {"translations": ("map", "TranslationEntry")}
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "translations": ("map", "TranslationEntry"),
+        "components": ("list", "ComponentImpactRequest"),
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "state": ("investigating", "identified", "monitoring", "resolved"),
@@ -2023,6 +2068,7 @@ class CreateIncidentPublicationRequest(Model):
     severity: str | None = None
     incidentUid: str | None = None
     bodyMarkdown: str | None = None
+    components: list[ComponentImpactRequest] | None = None
 
 
 class CreateInvitationRequest(Model):
@@ -2267,14 +2313,16 @@ class CreateStatusPageResourceRequest(Model):
 
 
 class CreateStatusPageSectionRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "position", "selector")
+    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "position", "settings", "selector")
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
-        "selector": ("one", "CreateStatusPageSectionRequestSelector")
+        "settings": ("one", "StatusPageSectionSettingsInput"),
+        "selector": ("one", "CreateStatusPageSectionRequestSelector"),
     }
 
     name: str | None = None
     slug: str | None = None
     position: int | None = None
+    settings: StatusPageSectionSettingsInput | None = None
     selector: CreateStatusPageSectionRequestSelector | None = None
 
 
@@ -3464,11 +3512,13 @@ class IncidentPublication(Model):
         "createdAt",
         "updatedAt",
         "affectedResources",
+        "components",
         "updates",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "translations": ("map", "TranslationEntry"),
         "titleI18n": ("one", "LocalizedText"),
+        "components": ("list", "PublicationComponent"),
         "updates": ("list", "PublicationUpdate"),
     }
     # Values known at generation time; any other is accepted.
@@ -3493,6 +3543,7 @@ class IncidentPublication(Model):
     createdAt: str | None = None
     updatedAt: str | None = None
     affectedResources: list[str] | None = None
+    components: list[PublicationComponent] | None = None
     updates: list[PublicationUpdate] | None = None
 
 
@@ -4927,6 +4978,19 @@ class PromoteChecksRequestOverrides(Model):
     period: str | None = None
 
 
+class PublicComponentImpact(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("resourceUid", "name", "impact", "since")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "impact": ("operational", "degraded_performance", "partial_outage", "major_outage")
+    }
+
+    resourceUid: str | None = None
+    name: str | None = None
+    impact: str | None = None
+    since: str | None = None
+
+
 class PublicConfigResponse(Model):
     """Browser-safe public configuration. Designed as a general-purpose blob:"""
 
@@ -5017,11 +5081,13 @@ class PublicIncident(Model):
         "startedAt",
         "resolvedAt",
         "affectedResources",
+        "components",
         "updates",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "translations": ("map", "TranslationEntry"),
         "titleI18n": ("one", "LocalizedText"),
+        "components": ("list", "PublicComponentImpact"),
         "updates": ("list", "PublicIncidentUpdate"),
     }
     # Values known at generation time; any other is accepted.
@@ -5039,6 +5105,7 @@ class PublicIncident(Model):
     startedAt: str | None = None
     resolvedAt: str | None = None
     affectedResources: list[str] | None = None
+    components: list[PublicComponentImpact] | None = None
     updates: list[PublicIncidentUpdate] | None = None
 
 
@@ -5059,11 +5126,13 @@ class PublicIncidentUpdate(Model):
         "bodyMarkdown",
         "bodyI18n",
         "publishedAt",
+        "componentChanges",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "translations": ("map", "TranslationEntry"),
         "titleI18n": ("one", "LocalizedText"),
         "bodyI18n": ("one", "LocalizedText"),
+        "componentChanges": ("list", "ComponentChange"),
     }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
@@ -5078,6 +5147,7 @@ class PublicIncidentUpdate(Model):
     bodyMarkdown: str | None = None
     bodyI18n: LocalizedText | None = None
     publishedAt: str | None = None
+    componentChanges: list[ComponentChange] | None = None
 
 
 class PublicMaintenance(Model):
@@ -5128,6 +5198,31 @@ class PublicWhatsAppConfig(Model):
     enabled: bool | None = None
 
 
+class PublicationComponent(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "resourceUid",
+        "name",
+        "impact",
+        "since",
+        "setBy",
+        "setByUid",
+        "setByKind",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "impact": ("operational", "degraded_performance", "partial_outage", "major_outage"),
+        "setByKind": ("user", "api_token"),
+    }
+
+    resourceUid: str | None = None
+    name: str | None = None
+    impact: str | None = None
+    since: str | None = None
+    setBy: str | None = None
+    setByUid: str | None = None
+    setByKind: str | None = None
+
+
 class PublicationUpdate(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "translations",
@@ -5139,11 +5234,13 @@ class PublicationUpdate(Model):
         "bodyI18n",
         "publishedAt",
         "authorUid",
+        "componentChanges",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "translations": ("map", "TranslationEntry"),
         "titleI18n": ("one", "LocalizedText"),
         "bodyI18n": ("one", "LocalizedText"),
+        "componentChanges": ("list", "ComponentChange"),
     }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
@@ -5159,6 +5256,7 @@ class PublicationUpdate(Model):
     bodyI18n: LocalizedText | None = None
     publishedAt: str | None = None
     authorUid: str | None = None
+    componentChanges: list[ComponentChange] | None = None
 
 
 class PublishIncidentRequest(Model):
@@ -5391,6 +5489,26 @@ class RequestPasswordResetRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("email",)
 
     email: str | None = None
+
+
+class ResetCheckHistoryResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "checkUid",
+        "before",
+        "effectiveBefore",
+        "deletedResults",
+        "deletedIncidents",
+        "deletedPublications",
+        "dryRun",
+    )
+
+    checkUid: str | None = None
+    before: str | None = None
+    effectiveBefore: str | None = None
+    deletedResults: int | None = None
+    deletedIncidents: int | None = None
+    deletedPublications: int | None = None
+    dryRun: bool | None = None
 
 
 class ResetPasswordRequest(Model):
@@ -5793,6 +5911,7 @@ class StatusCounts(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "operational",
         "degraded",
+        "partial",
         "down",
         "maintenance",
         "unknown",
@@ -5800,6 +5919,7 @@ class StatusCounts(Model):
 
     operational: int | None = None
     degraded: int | None = None
+    partial: int | None = None
     down: int | None = None
     maintenance: int | None = None
     unknown: int | None = None
@@ -5871,7 +5991,7 @@ class StatusPage(Model):
         "customDomainStatus": ("unverified", "verified"),
         "customDomainCertStatus": ("none", "issued", "error"),
         "customDomainState": ("none", "pending", "active", "grace", "demoted"),
-        "overallStatus": ("operational", "degraded", "down", "maintenance", "unknown"),
+        "overallStatus": ("operational", "degraded", "partial", "down", "maintenance", "unknown"),
     }
 
     uid: str | None = None
@@ -5985,8 +6105,13 @@ class StatusPageResource(Model):
         "autoPublish",
         "managedBySelector",
         "position",
+        "impact",
         "createdAt",
     )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "impact": ("operational", "degraded_performance", "partial_outage", "major_outage")
+    }
 
     uid: str | None = None
     checkUid: str | None = None
@@ -5996,6 +6121,7 @@ class StatusPageResource(Model):
     autoPublish: bool | None = None
     managedBySelector: bool | None = None
     position: int | None = None
+    impact: str | None = None
     createdAt: str | None = None
 
 
@@ -6012,6 +6138,9 @@ class StatusPageSection(Model):
         "name",
         "slug",
         "position",
+        "settings",
+        "status",
+        "statusCounts",
         "selector",
         "selectorMatchTotal",
         "selectorTruncated",
@@ -6020,14 +6149,23 @@ class StatusPageSection(Model):
         "createdAt",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "settings": ("one", "StatusPageSectionSettings"),
+        "statusCounts": ("one", "StatusCounts"),
         "selector": ("one", "StatusPageSectionSelector"),
         "resources": ("list", "StatusPageResource"),
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "status": ("operational", "degraded", "partial", "down", "maintenance", "unknown")
     }
 
     uid: str | None = None
     name: str | None = None
     slug: str | None = None
     position: int | None = None
+    settings: StatusPageSectionSettings | None = None
+    status: str | None = None
+    statusCounts: StatusCounts | None = None
     selector: StatusPageSectionSelector | None = None
     selectorMatchTotal: int | None = None
     selectorTruncated: bool | None = None
@@ -6049,6 +6187,24 @@ class StatusPageSectionSelector(Model):
     all: bool | None = None
     labels: dict[str, str] | None = None
     checkGroupUid: str | None = None
+
+
+class StatusPageSectionSettings(Model):
+    """Display settings of a section, on admin and public payloads."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("columns", "collapsedByDefault")
+
+    columns: int | None = None
+    collapsedByDefault: bool | None = None
+
+
+class StatusPageSectionSettingsInput(Model):
+    """Display settings of a section. Omit the object, or a key in it, to leave it unchanged (on create: the default)."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("columns", "collapsedByDefault")
+
+    columns: int | None = None
+    collapsedByDefault: bool | None = None
 
 
 class StatusPageSettings(Model):
@@ -6139,7 +6295,7 @@ class StatusPageSummary(Model):
     }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "status": ("operational", "degraded", "down", "maintenance", "unknown")
+        "status": ("operational", "degraded", "partial", "down", "maintenance", "unknown")
     }
 
     status: str | None = None
@@ -6435,6 +6591,7 @@ class ThemeTokens(Model):
         "border",
         "statusOk",
         "statusWarning",
+        "statusPartial",
         "statusError",
     )
 
@@ -6447,6 +6604,7 @@ class ThemeTokens(Model):
     border: str | None = None
     statusOk: str | None = None
     statusWarning: str | None = None
+    statusPartial: str | None = None
     statusError: str | None = None
 
 
@@ -6658,7 +6816,16 @@ class UpdateEscalationPolicyRequest(Model):
 class UpdateIncidentPublicationRequest(Model):
     """PATCH semantics. ANY field present stamps human_touched_at, which stops the auto-resolve pipeline from closing the incident behind the operator's back."""
 
-    _fields: ClassVar[tuple[str, ...]] = ("translations", "title", "state", "severity")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "translations",
+        "title",
+        "state",
+        "severity",
+        "components",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "components": ("list", "ComponentImpactRequest")
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "state": ("investigating", "identified", "monitoring", "resolved")
@@ -6668,6 +6835,7 @@ class UpdateIncidentPublicationRequest(Model):
     title: str | None = None
     state: str | None = None
     severity: str | None = None
+    components: list[ComponentImpactRequest] | None = None
 
 
 class UpdateMaintenanceWindowRequest(Model):
@@ -6939,14 +7107,16 @@ class UpdateStatusPageResourceRequest(Model):
 
 
 class UpdateStatusPageSectionRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "position", "selector")
+    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "position", "settings", "selector")
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
-        "selector": ("one", "UpdateStatusPageSectionRequestSelector")
+        "settings": ("one", "StatusPageSectionSettingsInput"),
+        "selector": ("one", "UpdateStatusPageSectionRequestSelector"),
     }
 
     name: str | None = None
     slug: str | None = None
     position: int | None = None
+    settings: StatusPageSectionSettingsInput | None = None
     selector: UpdateStatusPageSectionRequestSelector | None = None
 
 
