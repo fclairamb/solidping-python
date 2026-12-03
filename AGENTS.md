@@ -18,6 +18,9 @@ read them before changing the public surface.
   not a mock. The README quickstart runs unchanged in CI.
 - Its versions do not follow the server's: own semver, own changelog, release-please
   (`release-type: python`). PR titles are conventional commits (the squash commit subject).
+- A SolidPing bump releases the SDK only when the generated code changes: release-please ignores
+  commits that touch only `Makefile` and `openapi/` (`exclude-paths`). Never put the server version
+  in a generated file.
 - Releases publish to PyPI by trusted publishing (`release-please.yml`, environment `pypi`): no
   token anywhere.
 
