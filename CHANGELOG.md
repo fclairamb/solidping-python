@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/fclairamb/solidping-python/compare/v0.2.0...v0.3.0) (2026-12-03)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.64.0 (was v0.62.1): reset a check's history before a given date (`resetCheckHistory`, with a dry run), set a different impact on each component an incident affects, and give status page sections display settings (`settings.columns`, `settings.collapsedByDefault`) ([#19](https://github.com/fclairamb/solidping-python/issues/19)) ([dedea86](https://github.com/fclairamb/solidping-python/commit/dedea86b578152d3af363d5d08173fbcfa526ccc))
+
 ## [0.2.0](https://github.com/fclairamb/solidping-python/compare/v0.1.0...v0.2.0) (2026-12-03)
 
 
