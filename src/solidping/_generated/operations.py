@@ -1577,6 +1577,16 @@ OPERATIONS: dict[str, Operation] = {
         response_model="SystemParameter",
         item_model=None,
     ),
+    "getUsage": Operation(
+        operation_id="getUsage",
+        method="GET",
+        path="/api/v1/system/usage",
+        path_params=(),
+        query_params=(),
+        request_model=None,
+        response_model="UsageResponse",
+        item_model=None,
+    ),
     "getVersion": Operation(
         operation_id="getVersion",
         method="GET",
