@@ -4014,7 +4014,13 @@ class MaintenanceWindowOccurrence(Model):
 
 
 class MeResponse(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("user", "organization", "organizations", "impersonation")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "user",
+        "organization",
+        "organizations",
+        "impersonation",
+        "credentialsEncryptionDisabled",
+    )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "user": ("one", "UserSummary"),
         "organization": ("one", "OrganizationSummary"),
@@ -4026,6 +4032,7 @@ class MeResponse(Model):
     organization: OrganizationSummary | None = None
     organizations: list[OrganizationMemberSummary] | None = None
     impersonation: MeResponseImpersonation | None = None
+    credentialsEncryptionDisabled: bool | None = None
 
 
 class MeResponseImpersonation(Model):
@@ -6210,14 +6217,16 @@ class StatusPageSectionSettingsInput(Model):
 class StatusPageSettings(Model):
     """Per-page display customization. Typed rather than a free-form map; unknown keys are rejected on write (VALIDATION_ERROR)."""
 
-    _fields: ClassVar[tuple[str, ...]] = ("availability", "theme")
+    _fields: ClassVar[tuple[str, ...]] = ("availability", "theme", "subscriptions")
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "availability": ("one", "AvailabilitySettings"),
         "theme": ("one", "ThemeSettings"),
+        "subscriptions": ("one", "SubscriptionsSettings"),
     }
 
     availability: AvailabilitySettings | None = None
     theme: ThemeSettings | None = None
+    subscriptions: SubscriptionsSettings | None = None
 
 
 class StatusPageSubscribeRequest(Model):
@@ -6404,6 +6413,14 @@ class StatusUpdatePublic(Model):
     linkUrl: str | None = None
     kind: str | None = None
     publishedAt: str | None = None
+
+
+class SubscriptionsSettings(Model):
+    """Visitor subscription widget of a status page (email double opt-in and RSS/Atom link). Replaced as a whole on update; null resets it."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("hidden",)
+
+    hidden: bool | None = None
 
 
 class SupportMessage(Model):
@@ -7254,6 +7271,28 @@ class UpsertCheckRequest(Model):
     escalationPolicyUid: str | None = None
     labels: dict[str, str] | None = None
     dependsOn: list[ExportedDependency] | None = None
+
+
+class UsageResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "enabled",
+        "disabledReason",
+        "endpoint",
+        "optOutEnvVar",
+        "nextPingAt",
+        "lastSentAt",
+        "lastStatus",
+        "payload",
+    )
+
+    enabled: bool | None = None
+    disabledReason: str | None = None
+    endpoint: str | None = None
+    optOutEnvVar: str | None = None
+    nextPingAt: str | None = None
+    lastSentAt: str | None = None
+    lastStatus: str | None = None
+    payload: dict[str, Any] | None = None
 
 
 class UserPreferences(Model):
