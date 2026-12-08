@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/fclairamb/solidping-python/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.66.0 (was v0.65.0): manage teams and their members, links and edit rights on check groups (`createTeam`, `listTeams`, `addTeamMember`, `setTeamLink`, `listCheckGroupTeams`…), nest check groups (`parentUid`), declare incidents that cover several checks or groups (`addIncidentTargets`, `removeIncidentTarget`), aggregate status page components by labels or picked checks (`selector`), preview a free check group slug (`suggestCheckGroupSlug`), and read the daily scheduling review (`getSchedulingReview`) ([#23](https://github.com/fclairamb/solidping-python/issues/23)) ([fa06b0d](https://github.com/fclairamb/solidping-python/commit/fa06b0d5e4272091f1cb112907516e6890ae7c10))
+
 ## [0.4.0](https://github.com/fclairamb/solidping-python/compare/v0.3.0...v0.4.0) (2026-12-06)
 
 
