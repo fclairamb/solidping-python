@@ -841,6 +841,7 @@ class ChannelTestResult(Model):
 
 class Check(Model):
     _fields: ClassVar[tuple[str, ...]] = (
+        "canEdit",
         "uid",
         "name",
         "slug",
@@ -964,6 +965,7 @@ class Check(Model):
         "tracerouteOnFailure": ("inherit", "on", "off"),
     }
 
+    canEdit: bool | None = None
     uid: str | None = None
     name: str | None = None
     slug: str | None = None
@@ -1140,10 +1142,12 @@ class CheckGroup(Model):
         "slug",
         "description",
         "sortOrder",
+        "parentUid",
         "checkCount",
         "status",
         "memberStatusCounts",
         "escalationPolicyUid",
+        "canEdit",
         "createdAt",
         "updatedAt",
     )
@@ -1157,10 +1161,12 @@ class CheckGroup(Model):
     slug: str | None = None
     description: str | None = None
     sortOrder: int | None = None
+    parentUid: str | None = None
     checkCount: int | None = None
     status: str | None = None
     memberStatusCounts: dict[str, int] | None = None
     escalationPolicyUid: str | None = None
+    canEdit: bool | None = None
     createdAt: str | None = None
     updatedAt: str | None = None
 
@@ -1170,6 +1176,58 @@ class CheckGroupListResponse(Model):
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "CheckGroup")}
 
     data: list[CheckGroup] | None = None
+
+
+class CheckGroupSlugSuggestion(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("slug", "base", "taken")
+
+    slug: str | None = None
+    base: str | None = None
+    taken: bool | None = None
+
+
+class CheckGroupSlugSuggestionRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name",)
+
+    name: str | None = None
+
+
+class CheckGroupTeam(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "teamUid",
+        "teamSlug",
+        "teamName",
+        "access",
+        "inheritedFrom",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "inheritedFrom": ("one", "CheckGroupTeamInheritedFrom")
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"access": ("view", "edit")}
+
+    teamUid: str | None = None
+    teamSlug: str | None = None
+    teamName: str | None = None
+    access: str | None = None
+    inheritedFrom: CheckGroupTeamInheritedFrom | None = None
+
+
+class CheckGroupTeamInheritedFrom(Model):
+    """The parent group the right comes from. Absent for a team linked to this group."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "slug", "name")
+
+    uid: str | None = None
+    slug: str | None = None
+    name: str | None = None
+
+
+class CheckGroupTeamListResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data",)
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "CheckGroupTeam")}
+
+    data: list[CheckGroupTeam] | None = None
 
 
 class CheckJobListResponse(Model):
@@ -1245,6 +1303,7 @@ class CheckLastStatusChange(Model):
 
 class CheckListItem(Model):
     _fields: ClassVar[tuple[str, ...]] = (
+        "canEdit",
         "uid",
         "name",
         "slug",
@@ -1368,6 +1427,7 @@ class CheckListItem(Model):
         "tracerouteOnFailure": ("inherit", "on", "off"),
     }
 
+    canEdit: bool | None = None
     uid: str | None = None
     name: str | None = None
     slug: str | None = None
@@ -1890,6 +1950,7 @@ class CreateCheckGroupRequest(Model):
         "description",
         "sortOrder",
         "escalationPolicyUid",
+        "parentUid",
     )
 
     name: str | None = None
@@ -1897,6 +1958,7 @@ class CreateCheckGroupRequest(Model):
     description: str | None = None
     sortOrder: int | None = None
     escalationPolicyUid: str | None = None
+    parentUid: str | None = None
 
 
 class CreateCheckRequest(Model):
@@ -2293,19 +2355,22 @@ class CreateStatusPageRequest(Model):
 
 
 class CreateStatusPageResourceRequest(Model):
-    """Exactly one of checkUid or checkGroupUid must be set; zero or both is a VALIDATION_ERROR naming both fields."""
+    """Exactly one of checkUid, checkGroupUid or selector must be set; zero or several is a VALIDATION_ERROR naming all three fields."""
 
     _fields: ClassVar[tuple[str, ...]] = (
         "checkUid",
         "checkGroupUid",
+        "selector",
         "publicName",
         "explanation",
         "autoPublish",
         "position",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"selector": ("one", "ResourceSelector")}
 
     checkUid: str | None = None
     checkGroupUid: str | None = None
+    selector: ResourceSelector | None = None
     publicName: str | None = None
     explanation: str | None = None
     autoPublish: bool | None = None
@@ -2367,6 +2432,14 @@ class CreateSupportMessageRequest(Model):
     body: str | None = None
 
 
+class CreateTeamRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "description")
+
+    name: str | None = None
+    slug: str | None = None
+    description: str | None = None
+
+
 class CreateTokenRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("name", "expiresAt")
 
@@ -2392,7 +2465,15 @@ class CursorPagination(Model):
 
 
 class DeclareIncidentRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("title", "severity", "description", "check", "checkGroup")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "title",
+        "severity",
+        "description",
+        "check",
+        "checkGroup",
+        "checks",
+        "checkGroups",
+    )
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "severity": ("critical", "major", "minor")
@@ -2403,6 +2484,8 @@ class DeclareIncidentRequest(Model):
     description: str | None = None
     check: str | None = None
     checkGroup: str | None = None
+    checks: list[str] | None = None
+    checkGroups: list[str] | None = None
 
 
 class DeleteOrgRequest(Model):
@@ -2439,11 +2522,33 @@ class DependencyGraphEdge(Model):
 
 
 class DependencyGraphNode(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("uid", "slug", "name")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "slug",
+        "name",
+        "status",
+        "statusChangedAt",
+        "type",
+        "checkGroupUid",
+        "enabled",
+        "openIncident",
+        "incidentRolledUp",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "status": ("up", "down", "warning", "degraded", "stale", "validating", "created", "unknown")
+    }
 
     uid: str | None = None
     slug: str | None = None
     name: str | None = None
+    status: str | None = None
+    statusChangedAt: str | None = None
+    type: str | None = None
+    checkGroupUid: str | None = None
+    enabled: bool | None = None
+    openIncident: bool | None = None
+    incidentRolledUp: bool | None = None
 
 
 class DependencyWarning(Model):
@@ -3404,12 +3509,14 @@ class IncidentDetail(Model):
         "check",
         "details",
         "attachments",
+        "targets",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "acknowledgedByActor": ("one", "IncidentDetailAcknowledgedByActor"),
         "titleI18n": ("one", "LocalizedText"),
         "check": ("one", "IncidentCheck"),
         "attachments": ("list", "IncidentAttachment"),
+        "targets": ("list", "IncidentTarget"),
     }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
@@ -3445,6 +3552,7 @@ class IncidentDetail(Model):
     check: IncidentCheck | None = None
     details: dict[str, Any] | None = None
     attachments: list[IncidentAttachment] | None = None
+    targets: list[IncidentTarget] | None = None
 
 
 class IncidentDetailAcknowledgedByActor(Model):
@@ -3562,6 +3670,35 @@ class IncidentSnoozeRequest(Model):
     until: str | None = None
     duration: str | None = None
     reason: str | None = None
+
+
+class IncidentTarget(Model):
+    """One check or check group a declared incident covers. Exactly one of `checkUid` / `checkGroupUid` is set."""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "checkUid",
+        "checkSlug",
+        "checkName",
+        "checkGroupUid",
+        "checkGroupSlug",
+        "checkGroupName",
+    )
+
+    uid: str | None = None
+    checkUid: str | None = None
+    checkSlug: str | None = None
+    checkName: str | None = None
+    checkGroupUid: str | None = None
+    checkGroupSlug: str | None = None
+    checkGroupName: str | None = None
+
+
+class IncidentTargetsRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("checks", "checkGroups")
+
+    checks: list[str] | None = None
+    checkGroups: list[str] | None = None
 
 
 class IntegrationIdentity(Model):
@@ -5525,6 +5662,15 @@ class ResetPasswordRequest(Model):
     password: str | None = None
 
 
+class ResourceSelector(Model):
+    """Membership rule of an aggregate status page component (issue #1273). Exactly one of `labels` (every non-internal check carrying ALL these exact key=value labels) or `checkUids` (checks picked by hand, UIDs or slugs on input, stored as UIDs). Membership is materialized by the server when checks or the page change, never computed while rendering. Above 200 matches, the first 200 by name are members. A check can feed any number of aggregates while staying in one group. Unknown keys are a VALIDATION_ERROR. AUTHENTICATED responses only."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("labels", "checkUids")
+
+    labels: dict[str, str] | None = None
+    checkUids: list[str] | None = None
+
+
 class ResultFallbackInfo(Model):
     """Present when the requested raw result UID had already been rolled up into an aggregation; describes the substitution."""
 
@@ -5804,6 +5950,105 @@ class SLOWindow(Model):
     label: str | None = None
 
 
+class SchedulingLoadStats(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("mean", "peak", "peakRatio", "excess", "crowdedSeconds")
+
+    mean: float | None = None
+    peak: float | None = None
+    peakRatio: float | None = None
+    excess: float | None = None
+    crowdedSeconds: int | None = None
+
+
+class SchedulingRegionSizing(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "region",
+        "workers",
+        "capacity",
+        "fastLaneReserved",
+        "avgBusy",
+        "peakBusy",
+        "delayP95Ms",
+        "verdict",
+        "recommendedCapacity",
+        "advice",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "verdict": ("add", "remove", "ok", "unknown")
+    }
+
+    region: str | None = None
+    workers: int | None = None
+    capacity: int | None = None
+    fastLaneReserved: int | None = None
+    avgBusy: float | None = None
+    peakBusy: float | None = None
+    delayP95Ms: float | None = None
+    verdict: str | None = None
+    recommendedCapacity: int | None = None
+    advice: str | None = None
+
+
+class SchedulingReview(Model):
+    """One scheduling review: the spread plan (moves, per-region load stats before and after) and the per-region sizing verdicts."""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "at",
+        "checks",
+        "movableChecks",
+        "applied",
+        "rescheduled",
+        "dryRun",
+        "spread",
+        "sizing",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "spread": ("one", "SchedulingReviewSpread"),
+        "sizing": ("list", "SchedulingRegionSizing"),
+    }
+
+    at: str | None = None
+    checks: int | None = None
+    movableChecks: int | None = None
+    applied: int | None = None
+    rescheduled: int | None = None
+    dryRun: bool | None = None
+    spread: SchedulingReviewSpread | None = None
+    sizing: list[SchedulingRegionSizing] | None = None
+
+
+class SchedulingReviewResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data",)
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("one", "SchedulingReview")}
+
+    data: SchedulingReview | None = None
+
+
+class SchedulingReviewSpread(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("moves", "before", "after", "dropped")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "moves": ("list", "SchedulingReviewSpreadMoves"),
+        "before": ("map", "SchedulingLoadStats"),
+        "after": ("map", "SchedulingLoadStats"),
+    }
+
+    moves: list[SchedulingReviewSpreadMoves] | None = None
+    before: dict[str, SchedulingLoadStats] | None = None
+    after: dict[str, SchedulingLoadStats] | None = None
+    dropped: bool | None = None
+
+
+class SchedulingReviewSpreadMoves(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("checkUid", "from", "to", "delta")
+    _aliases: ClassVar[dict[str, str]] = {"from": "from_"}
+
+    checkUid: str | None = None
+    from_: int | None = None
+    to: int | None = None
+    delta: int | None = None
+
+
 class SetCheckChannelsRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("connectionUids",)
 
@@ -5859,6 +6104,19 @@ class SetSystemParameterRequest(Model):
 
     value: Any | None = None
     secret: bool | None = None
+
+
+class SetTeamLinkRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("entityType", "entityUid", "access")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "entityType": ("check_group",),
+        "access": ("view", "edit"),
+    }
+
+    entityType: str | None = None
+    entityUid: str | None = None
+    access: str | None = None
 
 
 class Setup2FARequest(Model):
@@ -6101,12 +6359,17 @@ class StatusPageMaintenance(Model):
 
 
 class StatusPageResource(Model):
-    """A component displayed on a status page section. It targets either a single check (checkUid) or a whole check group (checkGroupUid) — exactly one is set. A group resource renders as ONE aggregated component: rolled up status, weighted-average availability across its members, and maintenance from a group- or member-targeted window. Its members are never listed publicly."""
+    """A component displayed on a status page section. It targets a single check (checkUid), a whole check group (checkGroupUid), or an aggregate of checks picked by labels or by hand (selector) — exactly one is set on the authenticated payload. A group or an aggregate renders as ONE component: rolled up status, weighted-average availability across its members, and maintenance from a window on the group or on any member. Its members are never listed publicly. On the public payload an aggregate carries none of checkUid, checkGroupUid or selector."""
 
     _fields: ClassVar[tuple[str, ...]] = (
         "uid",
         "checkUid",
         "checkGroupUid",
+        "selector",
+        "memberCount",
+        "selectorMatchTotal",
+        "selectorTruncated",
+        "selectorMissingCheckUids",
         "publicName",
         "explanation",
         "autoPublish",
@@ -6115,6 +6378,7 @@ class StatusPageResource(Model):
         "impact",
         "createdAt",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"selector": ("one", "ResourceSelector")}
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "impact": ("operational", "degraded_performance", "partial_outage", "major_outage")
@@ -6123,6 +6387,11 @@ class StatusPageResource(Model):
     uid: str | None = None
     checkUid: str | None = None
     checkGroupUid: str | None = None
+    selector: ResourceSelector | None = None
+    memberCount: int | None = None
+    selectorMatchTotal: int | None = None
+    selectorTruncated: bool | None = None
+    selectorMissingCheckUids: list[str] | None = None
     publicName: str | None = None
     explanation: str | None = None
     autoPublish: bool | None = None
@@ -6555,6 +6824,77 @@ class SystemParameterListResponse(Model):
     data: list[SystemParameter] | None = None
 
 
+class Team(Model):
+    """A named list of members of the organization, linked to entities with a right (spec 2026-12-08-03)."""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "slug",
+        "name",
+        "description",
+        "members",
+        "links",
+        "createdAt",
+        "updatedAt",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "members": ("list", "TeamMember"),
+        "links": ("list", "TeamLink"),
+    }
+
+    uid: str | None = None
+    slug: str | None = None
+    name: str | None = None
+    description: str | None = None
+    members: list[TeamMember] | None = None
+    links: list[TeamLink] | None = None
+    createdAt: str | None = None
+    updatedAt: str | None = None
+
+
+class TeamLink(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "entityType",
+        "entityUid",
+        "entityName",
+        "entitySlug",
+        "access",
+        "createdAt",
+        "updatedAt",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "entityType": ("check_group",),
+        "access": ("view", "edit"),
+    }
+
+    uid: str | None = None
+    entityType: str | None = None
+    entityUid: str | None = None
+    entityName: str | None = None
+    entitySlug: str | None = None
+    access: str | None = None
+    createdAt: str | None = None
+    updatedAt: str | None = None
+
+
+class TeamListResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data",)
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "Team")}
+
+    data: list[Team] | None = None
+
+
+class TeamMember(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("userUid", "email", "name", "createdAt")
+
+    userUid: str | None = None
+    email: str | None = None
+    name: str | None = None
+    createdAt: str | None = None
+
+
 class TelegramLinkRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("currentPassword",)
 
@@ -6730,6 +7070,7 @@ class UpdateCheckGroupRequest(Model):
         "description",
         "sortOrder",
         "escalationPolicyUid",
+        "parentUid",
     )
 
     name: str | None = None
@@ -6737,6 +7078,7 @@ class UpdateCheckGroupRequest(Model):
     description: str | None = None
     sortOrder: int | None = None
     escalationPolicyUid: str | None = None
+    parentUid: str | None = None
 
 
 class UpdateCheckRequest(Model):
@@ -7104,19 +7446,22 @@ class UpdateStatusPageRequest(Model):
 
 
 class UpdateStatusPageResourceRequest(Model):
-    """Supplying checkUid or checkGroupUid switches the resource's target kind; supplying both is a VALIDATION_ERROR naming both fields, and supplying neither leaves the target untouched."""
+    """Supplying checkUid, checkGroupUid or selector switches the resource's target kind (a selector on an aggregate replaces its rule); supplying more than one is a VALIDATION_ERROR naming all three fields, and supplying none leaves the target untouched. Leaving the aggregate kind drops its selector and members."""
 
     _fields: ClassVar[tuple[str, ...]] = (
         "checkUid",
         "checkGroupUid",
+        "selector",
         "publicName",
         "explanation",
         "autoPublish",
         "position",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"selector": ("one", "ResourceSelector")}
 
     checkUid: str | None = None
     checkGroupUid: str | None = None
+    selector: ResourceSelector | None = None
     publicName: str | None = None
     explanation: str | None = None
     autoPublish: bool | None = None
@@ -7176,6 +7521,14 @@ class UpdateSupportThreadRequest(Model):
 
     status: str | None = None
     subject: str | None = None
+
+
+class UpdateTeamRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "description")
+
+    name: str | None = None
+    slug: str | None = None
+    description: str | None = None
 
 
 class UpsertCheckRequest(Model):
