@@ -649,10 +649,12 @@ class AvailabilityBucket(Model):
         "successfulChecks",
         "status",
         "avgDurationMs",
+        "maintenanceChecks",
+        "maintenanceFailures",
     )
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "status": ("up", "degraded", "down", "noData")
+        "status": ("up", "degraded", "down", "noData", "maintenance")
     }
 
     periodStart: str | None = None
@@ -663,6 +665,8 @@ class AvailabilityBucket(Model):
     successfulChecks: int | None = None
     status: str | None = None
     avgDurationMs: float | None = None
+    maintenanceChecks: int | None = None
+    maintenanceFailures: int | None = None
 
 
 class AvailabilityPeriod(Model):
@@ -701,10 +705,11 @@ class AvailabilityPeriod(Model):
 class AvailabilitySettings(Model):
     """Customizes the green/amber/red availability thresholds rendered on a status page's bars. Omitted fields fall back to the platform defaults (thresholdUp 99.9, thresholdDegraded 99.0)."""
 
-    _fields: ClassVar[tuple[str, ...]] = ("thresholdUp", "thresholdDegraded")
+    _fields: ClassVar[tuple[str, ...]] = ("thresholdUp", "thresholdDegraded", "excludeMaintenance")
 
     thresholdUp: float | None = None
     thresholdDegraded: float | None = None
+    excludeMaintenance: bool | None = None
 
 
 class AvailabilityThresholds(Model):
@@ -1045,10 +1050,12 @@ class CheckAvailabilityBucketsResponseWindow(Model):
         "successfulChecks",
         "status",
         "avgDurationMs",
+        "maintenanceChecks",
+        "maintenanceFailures",
     )
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "status": ("up", "degraded", "down", "noData")
+        "status": ("up", "degraded", "down", "noData", "maintenance")
     }
 
     periodStart: str | None = None
@@ -1059,6 +1066,8 @@ class CheckAvailabilityBucketsResponseWindow(Model):
     successfulChecks: int | None = None
     status: str | None = None
     avgDurationMs: float | None = None
+    maintenanceChecks: int | None = None
+    maintenanceFailures: int | None = None
 
 
 class CheckAvailabilityResponse(Model):
@@ -5018,6 +5027,7 @@ class OrgSettingsResponse(Model):
         "defaultEscalationPolicyUid",
         "inheritingCheckCount",
         "tracerouteOnFailure",
+        "availabilityExcludeMaintenance",
         "reminderIntervalSeconds",
         "statusPageAllowedEmbedOrigins",
     )
@@ -5027,6 +5037,7 @@ class OrgSettingsResponse(Model):
     defaultEscalationPolicyUid: str | None = None
     inheritingCheckCount: int | None = None
     tracerouteOnFailure: bool | None = None
+    availabilityExcludeMaintenance: bool | None = None
     reminderIntervalSeconds: int | None = None
     statusPageAllowedEmbedOrigins: list[str] | None = None
 
@@ -7276,6 +7287,7 @@ class UpdateOrgSettingsRequest(Model):
         "sessionMaxDurationSeconds",
         "defaultEscalationPolicyUid",
         "tracerouteOnFailure",
+        "availabilityExcludeMaintenance",
         "reminderIntervalSeconds",
         "statusPageAllowedEmbedOrigins",
     )
@@ -7284,6 +7296,7 @@ class UpdateOrgSettingsRequest(Model):
     sessionMaxDurationSeconds: int | None = None
     defaultEscalationPolicyUid: str | None = None
     tracerouteOnFailure: bool | None = None
+    availabilityExcludeMaintenance: bool | None = None
     reminderIntervalSeconds: int | None = None
     statusPageAllowedEmbedOrigins: list[str] | None = None
 
