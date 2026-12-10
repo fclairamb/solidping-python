@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/fclairamb/solidping-python/compare/v0.5.0...v0.6.0) (2026-12-10)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.67.1 (was v0.66.0): planned maintenance can be left out of the availability (`availabilityExcludeMaintenance` in the organization settings, `excludeMaintenance` in the availability settings), and availability buckets report a `maintenance` status with `maintenanceChecks` and `maintenanceFailures` counts ([#25](https://github.com/fclairamb/solidping-python/issues/25)) ([d2ba7fd](https://github.com/fclairamb/solidping-python/commit/d2ba7fdb10cf84224c9f68ef81c30b4e35f71567))
+
 ## [0.5.0](https://github.com/fclairamb/solidping-python/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
