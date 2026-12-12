@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/fclairamb/solidping-python/compare/v0.6.0...v0.7.0) (2026-12-12)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.68.0 (was v0.67.1): delete your own account (`deleteMe`, GDPR erasure, the email retyped to confirm) and download your personal data as JSON (`exportMe`), and read the region verdicts of the last daily scheduling review without running one (`getLastSchedulingReview`, with an `adviceCode` per region) ([#27](https://github.com/fclairamb/solidping-python/issues/27)) ([335d63d](https://github.com/fclairamb/solidping-python/commit/335d63d579d13d6688014b67b75294ecd3e41d6b))
+
 ## [0.6.0](https://github.com/fclairamb/solidping-python/compare/v0.5.0...v0.6.0) (2026-12-10)
 
 
