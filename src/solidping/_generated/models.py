@@ -20,6 +20,18 @@ class ComponentImpact:
     MAJOR_OUTAGE = "major_outage"
 
 
+class SchedulingAdviceCode:
+    """Known values; the API may return others."""
+
+    NO_WORKER = "no_worker"
+    POOL_UNREPORTED = "pool_unreported"
+    RAISE_POOL = "raise_pool"
+    ADD_WORKER = "add_worker"
+    REMOVE_WORKER = "remove_worker"
+    LOWER_POOL = "lower_pool"
+    OK = "ok"
+
+
 class AICheckContract(Model):
     _fields: ClassVar[tuple[str, ...]] = ("contract", "model", "usage")
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"usage": ("one", "AIUsage")}
@@ -3961,6 +3973,81 @@ class LastResultListItem(Model):
     durationMs: float | None = None
 
 
+class LastSchedulingReview(Model):
+    """The region verdicts of the last daily scheduling review."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("at", "regions")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "regions": ("list", "LastSchedulingReviewRegions")
+    }
+
+    at: str | None = None
+    regions: list[LastSchedulingReviewRegions] | None = None
+
+
+class LastSchedulingReviewRegions(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("region", "verdict", "adviceCode", "advice")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "verdict": ("add", "remove", "ok", "unknown"),
+        "adviceCode": (
+            "no_worker",
+            "pool_unreported",
+            "raise_pool",
+            "add_worker",
+            "remove_worker",
+            "lower_pool",
+            "ok",
+        ),
+    }
+
+    region: str | None = None
+    verdict: str | None = None
+    adviceCode: str | None = None
+    advice: str | None = None
+
+
+class LastSchedulingReviewResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data",)
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "data": ("one", "LastSchedulingReviewResponseData")
+    }
+
+    data: LastSchedulingReviewResponseData | None = None
+
+
+class LastSchedulingReviewResponseData(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("at", "regions")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "regions": ("list", "LastSchedulingReviewResponseDataRegions")
+    }
+
+    at: str | None = None
+    regions: list[LastSchedulingReviewResponseDataRegions] | None = None
+
+
+class LastSchedulingReviewResponseDataRegions(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("region", "verdict", "adviceCode", "advice")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "verdict": ("add", "remove", "ok", "unknown"),
+        "adviceCode": (
+            "no_worker",
+            "pool_unreported",
+            "raise_pool",
+            "add_worker",
+            "remove_worker",
+            "lower_pool",
+            "ok",
+        ),
+    }
+
+    region: str | None = None
+    verdict: str | None = None
+    adviceCode: str | None = None
+    advice: str | None = None
+
+
 class LimitsConcurrency(Model):
     """Concurrency section of the limits response."""
 
@@ -5983,10 +6070,28 @@ class SchedulingRegionSizing(Model):
         "verdict",
         "recommendedCapacity",
         "advice",
+        "adviceCode",
+        "poolPerWorker",
+        "capacityWithoutLargest",
+        "neededWithoutLargest",
+        "busiestSeconds",
+        "minutePeaks",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "busiestSeconds": ("list", "SchedulingRegionSizingBusiestSeconds")
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "verdict": ("add", "remove", "ok", "unknown")
+        "verdict": ("add", "remove", "ok", "unknown"),
+        "adviceCode": (
+            "no_worker",
+            "pool_unreported",
+            "raise_pool",
+            "add_worker",
+            "remove_worker",
+            "lower_pool",
+            "ok",
+        ),
     }
 
     region: str | None = None
@@ -5999,6 +6104,19 @@ class SchedulingRegionSizing(Model):
     verdict: str | None = None
     recommendedCapacity: int | None = None
     advice: str | None = None
+    adviceCode: str | None = None
+    poolPerWorker: int | None = None
+    capacityWithoutLargest: int | None = None
+    neededWithoutLargest: int | None = None
+    busiestSeconds: list[SchedulingRegionSizingBusiestSeconds] | None = None
+    minutePeaks: list[float] | None = None
+
+
+class SchedulingRegionSizingBusiestSeconds(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("second", "load")
+
+    second: int | None = None
+    load: float | None = None
 
 
 class SchedulingReview(Model):
