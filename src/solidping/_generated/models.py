@@ -156,6 +156,125 @@ class AcceptInviteRequest(Model):
     timezone: str | None = None
 
 
+class AccessReviewCredentials(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("active", "lastUsedAt")
+
+    active: int | None = None
+    lastUsedAt: str | None = None
+
+
+class AccessReviewLast(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("completedAt", "completedBy")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "completedBy": ("one", "AccessReviewLastCompletedBy")
+    }
+
+    completedAt: str | None = None
+    completedBy: AccessReviewLastCompletedBy | None = None
+
+
+class AccessReviewLastCompletedBy(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "email")
+
+    uid: str | None = None
+    email: str | None = None
+
+
+class AccessReviewResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data", "lastReview", "generatedAt")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "data": ("list", "AccessReviewRow"),
+        "lastReview": ("one", "AccessReviewResponseLastReview"),
+    }
+
+    data: list[AccessReviewRow] | None = None
+    lastReview: AccessReviewResponseLastReview | None = None
+    generatedAt: str | None = None
+
+
+class AccessReviewResponseLastReview(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("completedAt", "completedBy")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "completedBy": ("one", "AccessReviewResponseLastReviewCompletedBy")
+    }
+
+    completedAt: str | None = None
+    completedBy: AccessReviewResponseLastReviewCompletedBy | None = None
+
+
+class AccessReviewResponseLastReviewCompletedBy(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "email")
+
+    uid: str | None = None
+    email: str | None = None
+
+
+class AccessReviewRow(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "userUid",
+        "email",
+        "name",
+        "role",
+        "roleSource",
+        "signInMethods",
+        "twoFactor",
+        "joinedAt",
+        "userCreatedAt",
+        "lastSignInAt",
+        "lastActiveAt",
+        "tokens",
+        "oauthGrants",
+        "invitedBy",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "twoFactor": ("one", "AccessReviewRowTwoFactor"),
+        "tokens": ("one", "AccessReviewCredentials"),
+        "oauthGrants": ("one", "AccessReviewCredentials"),
+        "invitedBy": ("one", "AccessReviewRowInvitedBy"),
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "role": ("owner", "admin", "user", "viewer")
+    }
+
+    userUid: str | None = None
+    email: str | None = None
+    name: str | None = None
+    role: str | None = None
+    roleSource: str | None = None
+    signInMethods: list[str] | None = None
+    twoFactor: AccessReviewRowTwoFactor | None = None
+    joinedAt: str | None = None
+    userCreatedAt: str | None = None
+    lastSignInAt: str | None = None
+    lastActiveAt: str | None = None
+    tokens: AccessReviewCredentials | None = None
+    oauthGrants: AccessReviewCredentials | None = None
+    invitedBy: AccessReviewRowInvitedBy | None = None
+
+
+class AccessReviewRowInvitedBy(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "email")
+
+    uid: str | None = None
+    email: str | None = None
+
+
+class AccessReviewRowTwoFactor(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("enabled", "totp", "passkeys")
+
+    enabled: bool | None = None
+    totp: bool | None = None
+    passkeys: int | None = None
+
+
+class AccessReviewUserRef(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "email")
+
+    uid: str | None = None
+    email: str | None = None
+
+
 class ActivationFunnelResponse(Model):
     _fields: ClassVar[tuple[str, ...]] = ("data",)
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "ActivationFunnelRow")}
@@ -945,6 +1064,7 @@ class Check(Model):
             "grpc",
             "kafka",
             "mqtt",
+            "mqtt-listen",
             "a2s",
             "minecraft",
             "rabbitmq",
@@ -1411,6 +1531,7 @@ class CheckListItem(Model):
             "grpc",
             "kafka",
             "mqtt",
+            "mqtt-listen",
             "a2s",
             "minecraft",
             "rabbitmq",
@@ -2043,6 +2164,7 @@ class CreateCheckRequest(Model):
             "grpc",
             "kafka",
             "mqtt",
+            "mqtt-listen",
             "a2s",
             "minecraft",
             "rabbitmq",
@@ -2336,6 +2458,7 @@ class CreateStatusPageRequest(Model):
         "autoPublish",
         "autoPublishDelaySeconds",
         "publishDegraded",
+        "refreshIntervalSeconds",
         "maintenanceUpcomingDays",
         "maintenancePastDays",
         "autoResolve",
@@ -2366,6 +2489,7 @@ class CreateStatusPageRequest(Model):
     autoPublish: bool | None = None
     autoPublishDelaySeconds: int | None = None
     publishDegraded: bool | None = None
+    refreshIntervalSeconds: int | None = None
     maintenanceUpcomingDays: int | None = None
     maintenancePastDays: int | None = None
     autoResolve: str | None = None
@@ -5117,6 +5241,9 @@ class OrgSettingsResponse(Model):
         "availabilityExcludeMaintenance",
         "reminderIntervalSeconds",
         "statusPageAllowedEmbedOrigins",
+        "requireTwoFactor",
+        "requireTwoFactorEnforcedByServer",
+        "membersWithoutTwoFactor",
     )
 
     registrationEmailPattern: str | None = None
@@ -5127,6 +5254,9 @@ class OrgSettingsResponse(Model):
     availabilityExcludeMaintenance: bool | None = None
     reminderIntervalSeconds: int | None = None
     statusPageAllowedEmbedOrigins: list[str] | None = None
+    requireTwoFactor: bool | None = None
+    requireTwoFactorEnforcedByServer: bool | None = None
+    membersWithoutTwoFactor: int | None = None
 
 
 class OrganizationMemberSummary(Model):
@@ -5602,6 +5732,7 @@ class RegionHealthRow(Model):
         "organization",
         "declared",
         "liveWorkers",
+        "awakeWorkers",
         "lastWorkerSeenAt",
         "checksReferencing",
         "jobs",
@@ -5614,6 +5745,7 @@ class RegionHealthRow(Model):
     organization: str | None = None
     declared: bool | None = None
     liveWorkers: int | None = None
+    awakeWorkers: int | None = None
     lastWorkerSeenAt: str | None = None
     checksReferencing: int | None = None
     jobs: int | None = None
@@ -6066,6 +6198,7 @@ class SchedulingRegionSizing(Model):
         "fastLaneReserved",
         "avgBusy",
         "peakBusy",
+        "slowPeakBusy",
         "delayP95Ms",
         "verdict",
         "recommendedCapacity",
@@ -6100,6 +6233,7 @@ class SchedulingRegionSizing(Model):
     fastLaneReserved: int | None = None
     avgBusy: float | None = None
     peakBusy: float | None = None
+    slowPeakBusy: float | None = None
     delayP95Ms: float | None = None
     verdict: str | None = None
     recommendedCapacity: int | None = None
@@ -6344,6 +6478,7 @@ class StatusPage(Model):
         "autoPublish",
         "autoPublishDelaySeconds",
         "publishDegraded",
+        "refreshIntervalSeconds",
         "maintenanceUpcomingDays",
         "maintenancePastDays",
         "autoResolve",
@@ -6411,6 +6546,7 @@ class StatusPage(Model):
     autoPublish: bool | None = None
     autoPublishDelaySeconds: int | None = None
     publishDegraded: bool | None = None
+    refreshIntervalSeconds: int | None = None
     maintenanceUpcomingDays: int | None = None
     maintenancePastDays: int | None = None
     autoResolve: str | None = None
@@ -7408,6 +7544,7 @@ class UpdateOrgSettingsRequest(Model):
         "availabilityExcludeMaintenance",
         "reminderIntervalSeconds",
         "statusPageAllowedEmbedOrigins",
+        "requireTwoFactor",
     )
 
     registrationEmailPattern: str | None = None
@@ -7417,6 +7554,7 @@ class UpdateOrgSettingsRequest(Model):
     availabilityExcludeMaintenance: bool | None = None
     reminderIntervalSeconds: int | None = None
     statusPageAllowedEmbedOrigins: list[str] | None = None
+    requireTwoFactor: bool | None = None
 
 
 class UpdatePreferencesRequest(Model):
@@ -7538,6 +7676,7 @@ class UpdateStatusPageRequest(Model):
         "autoPublish",
         "autoPublishDelaySeconds",
         "publishDegraded",
+        "refreshIntervalSeconds",
         "maintenanceUpcomingDays",
         "maintenancePastDays",
         "autoResolve",
@@ -7568,6 +7707,7 @@ class UpdateStatusPageRequest(Model):
     autoPublish: bool | None = None
     autoPublishDelaySeconds: int | None = None
     publishDegraded: bool | None = None
+    refreshIntervalSeconds: int | None = None
     maintenanceUpcomingDays: int | None = None
     maintenancePastDays: int | None = None
     autoResolve: str | None = None
@@ -7713,6 +7853,7 @@ class UpsertCheckRequest(Model):
             "grpc",
             "kafka",
             "mqtt",
+            "mqtt-listen",
             "a2s",
             "minecraft",
             "rabbitmq",
@@ -7785,7 +7926,7 @@ class UserPreferences(Model):
     _fields: ClassVar[tuple[str, ...]] = ("locale", "timezone", "dashboardWindow", "glanceRows")
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "locale": ("en", "fr", "de", "es", "zh"),
+        "locale": ("en", "fr", "de", "es", "zh", "pt-BR", "pt-PT"),
         "dashboardWindow": ("24h", "7d", "30d"),
         "glanceRows": (10, 25, 50, 100),
     }
@@ -7805,6 +7946,7 @@ class UserSummary(Model):
         "role",
         "mustChangePassword",
         "mustChangeEmail",
+        "twoFactorEnrollmentRequired",
         "preferences",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"preferences": ("one", "UserPreferences")}
@@ -7820,6 +7962,7 @@ class UserSummary(Model):
     role: str | None = None
     mustChangePassword: bool | None = None
     mustChangeEmail: bool | None = None
+    twoFactorEnrollmentRequired: bool | None = None
     preferences: UserPreferences | None = None
 
 
