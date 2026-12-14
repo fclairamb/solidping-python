@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/fclairamb/solidping-python/compare/v0.7.0...v0.8.0) (2026-12-14)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.69.0 (was v0.68.0): export the audit log as CSV or NDJSON (`exportEvents`), download a period's evidence pack (`getEvidencePack`), run and complete access reviews (`getAccessReview`, `completeAccessReview`), require two-factor authentication for an organization (`requireTwoFactor`, `membersWithoutTwoFactor`, `twoFactorEnrollmentRequired`), get the check dependency graph as a Mermaid flowchart (`format=mermaid`, optional `status` classes), read a status page's web app manifest (`statusPageManifest`) and set how often it refreshes (`refreshIntervalSeconds`), the new `mqtt-listen` check type (bulk delete reports `broker_in_use`, deleting an MQTT integration still in use returns 409), and the pt-BR and pt-PT locales ([#29](https://github.com/fclairamb/solidping-python/issues/29)) ([3d97958](https://github.com/fclairamb/solidping-python/commit/3d97958c9037106f9387ef80d6f37c16afee5866))
+
 ## [0.7.0](https://github.com/fclairamb/solidping-python/compare/v0.6.0...v0.7.0) (2026-12-12)
 
 
