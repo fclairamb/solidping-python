@@ -5,7 +5,7 @@
 
 ### Features
 
-* **api:** update dependency fclairamb/solidping to v0.69.1 ([#31](https://github.com/fclairamb/solidping-python/issues/31)) ([8ff58a3](https://github.com/fclairamb/solidping-python/commit/8ff58a3199353f596da3f444b608629ac53165da))
+* **api:** build and test the SDK against SolidPing v0.69.1 (was v0.69.0). The API is unchanged; the server now answers 400 `VALIDATION_ERROR` naming the field, instead of 500 `INTERNAL_ERROR`, when a check is created or updated with a malformed `period` or `regionSpread`, and a late agent result answers `CONFLICT` instead of `INTERNAL_ERROR` ([#31](https://github.com/fclairamb/solidping-python/issues/31)) ([8ff58a3](https://github.com/fclairamb/solidping-python/commit/8ff58a3199353f596da3f444b608629ac53165da))
 
 ## [0.8.0](https://github.com/fclairamb/solidping-python/compare/v0.7.0...v0.8.0) (2026-12-14)
 
