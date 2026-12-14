@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/fclairamb/solidping-python/compare/v0.7.0...v0.8.0) (2026-12-14)
+
+
+### Features
+
+* **api:** update dependency fclairamb/solidping to v0.69.0 ([#29](https://github.com/fclairamb/solidping-python/issues/29)) ([3d97958](https://github.com/fclairamb/solidping-python/commit/3d97958c9037106f9387ef80d6f37c16afee5866))
+
 ## [0.7.0](https://github.com/fclairamb/solidping-python/compare/v0.6.0...v0.7.0) (2026-12-12)
 
 
