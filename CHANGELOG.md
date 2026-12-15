@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/fclairamb/solidping-python/compare/v0.9.0...v0.10.0) (2026-12-15)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.69.2 (was v0.69.1): read and set an organization's default check regions (`getOrgDefaultRegions`, `setOrgDefaultRegions`, with the `inherited` regions from the system default), and read and set the system-wide region list and its default regions (`getSystemRegions`, `setSystemRegions`, `managedByEnv` when the server's environment pins them) ([#33](https://github.com/fclairamb/solidping-python/issues/33)) ([6d029a6](https://github.com/fclairamb/solidping-python/commit/6d029a652d897398d3712d339c51f42b9b110fb9))
+
 ## [0.9.0](https://github.com/fclairamb/solidping-python/compare/v0.8.0...v0.9.0) (2026-12-14)
 
 
