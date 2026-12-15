@@ -5062,6 +5062,13 @@ class OncallUserRef(Model):
     email: str | None = None
 
 
+class OrgDefaultRegions(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("regions", "inherited")
+
+    regions: list[str] | None = None
+    inherited: list[str] | None = None
+
+
 class OrgDependencyGraphResponse(Model):
     _fields: ClassVar[tuple[str, ...]] = ("data",)
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
@@ -7087,6 +7094,25 @@ class SystemParameterListResponse(Model):
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "SystemParameter")}
 
     data: list[SystemParameter] | None = None
+
+
+class SystemRegionConfig(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("regions", "defaultRegions", "managedByEnv")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "regions": ("list", "SystemRegionConfigRegions")
+    }
+
+    regions: list[SystemRegionConfigRegions] | None = None
+    defaultRegions: list[str] | None = None
+    managedByEnv: bool | None = None
+
+
+class SystemRegionConfigRegions(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("slug", "emoji", "name")
+
+    slug: str | None = None
+    emoji: str | None = None
+    name: str | None = None
 
 
 class Team(Model):
