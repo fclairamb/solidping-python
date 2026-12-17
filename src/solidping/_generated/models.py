@@ -748,6 +748,75 @@ class ApproveMembershipRequestRequest(Model):
     role: str | None = None
 
 
+class AuditStream(Model):
+    """The audit stream of the integration, when it has one."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("enabled", "categories", "status")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"status": ("one", "AuditStreamStatus")}
+
+    enabled: bool | None = None
+    categories: list[str] | None = None
+    status: AuditStreamStatus | None = None
+
+
+class AuditStreamRequest(Model):
+    """The audit stream of an integration (webhook only). Omitted on a PATCH: untouched. `categories` omitted on enable: the default set."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("enabled", "categories")
+
+    enabled: bool | None = None
+    categories: list[str] | None = None
+
+
+class AuditStreamStatus(Model):
+    """Delivery state, present while the stream is enabled."""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "state",
+        "pausedReason",
+        "stopReason",
+        "lastSuccessAt",
+        "lastEventAt",
+        "consecutiveFailures",
+        "failingSince",
+        "nextAttemptAt",
+        "lastError",
+        "pendingCount",
+        "oldestPendingAt",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "lastError": ("one", "AuditStreamStatusLastError")
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "state": ("active", "failing", "paused", "stopping"),
+        "pausedReason": ("integration_disabled", "type_disabled_on_server"),
+        "stopReason": ("disabled", "integration_disabled", "integration_deleted"),
+    }
+
+    state: str | None = None
+    pausedReason: str | None = None
+    stopReason: str | None = None
+    lastSuccessAt: str | None = None
+    lastEventAt: str | None = None
+    consecutiveFailures: int | None = None
+    failingSince: str | None = None
+    nextAttemptAt: str | None = None
+    lastError: AuditStreamStatusLastError | None = None
+    pendingCount: int | None = None
+    oldestPendingAt: str | None = None
+
+
+class AuditStreamStatusLastError(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("at", "eventUid", "eventType", "error", "httpStatusCode")
+
+    at: str | None = None
+    eventUid: str | None = None
+    eventType: str | None = None
+    error: str | None = None
+    httpStatusCode: int | None = None
+
+
 class AuthProvider(Model):
     _fields: ClassVar[tuple[str, ...]] = ("name", "type")
 
@@ -864,6 +933,7 @@ class BulkCheckChanges(Model):
         "regionPool",
         "confirmationPeriodSeconds",
         "recoveryPeriodSeconds",
+        "sample",
     )
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"placement": ("pinned", "auto")}
@@ -878,6 +948,7 @@ class BulkCheckChanges(Model):
     regionPool: list[str] | None = None
     confirmationPeriodSeconds: int | None = None
     recoveryPeriodSeconds: int | None = None
+    sample: bool | None = None
 
 
 class BulkCreateStatusPageResourcesRequest(Model):
@@ -916,9 +987,12 @@ class Channel(Model):
         "createdAt",
         "updatedAt",
         "lastDeliveryError",
+        "auditStream",
+        "secretHeaderNames",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
-        "lastDeliveryError": ("one", "ChannelLastDeliveryError")
+        "lastDeliveryError": ("one", "ChannelLastDeliveryError"),
+        "auditStream": ("one", "AuditStream"),
     }
 
     uid: str | None = None
@@ -933,17 +1007,24 @@ class Channel(Model):
     createdAt: str | None = None
     updatedAt: str | None = None
     lastDeliveryError: ChannelLastDeliveryError | None = None
+    auditStream: AuditStream | None = None
+    secretHeaderNames: list[str] | None = None
 
 
 class ChannelLastDeliveryError(Model):
     """Latest failed notification delivery through this channel, not"""
 
-    _fields: ClassVar[tuple[str, ...]] = ("at", "eventType", "error", "httpStatusCode")
+    _fields: ClassVar[tuple[str, ...]] = ("at", "eventType", "error", "httpStatusCode", "source")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "source": ("notification", "audit_stream")
+    }
 
     at: str | None = None
     eventType: str | None = None
     error: str | None = None
     httpStatusCode: int | None = None
+    source: str | None = None
 
 
 class ChannelListResponse(Model):
@@ -1019,6 +1100,8 @@ class Check(Model):
         "degradedEnabled",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
+        "sample",
+        "sampleState",
         "flapState",
         "createdAt",
         "updatedAt",
@@ -1100,6 +1183,7 @@ class Check(Model):
             "unknown",
         ),
         "tracerouteOnFailure": ("inherit", "on", "off"),
+        "sampleState": ("pending", "ok", "unavailable"),
     }
 
     canEdit: bool | None = None
@@ -1144,6 +1228,8 @@ class Check(Model):
     degradedEnabled: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
+    sample: bool | None = None
+    sampleState: str | None = None
     flapState: CheckFlapState | None = None
     createdAt: str | None = None
     updatedAt: str | None = None
@@ -1486,6 +1572,8 @@ class CheckListItem(Model):
         "degradedEnabled",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
+        "sample",
+        "sampleState",
         "flapState",
         "createdAt",
         "updatedAt",
@@ -1567,6 +1655,7 @@ class CheckListItem(Model):
             "unknown",
         ),
         "tracerouteOnFailure": ("inherit", "on", "off"),
+        "sampleState": ("pending", "ok", "unavailable"),
     }
 
     canEdit: bool | None = None
@@ -1611,6 +1700,8 @@ class CheckListItem(Model):
     degradedEnabled: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
+    sample: bool | None = None
+    sampleState: str | None = None
     flapState: CheckListItemFlapState | None = None
     createdAt: str | None = None
     updatedAt: str | None = None
@@ -1754,6 +1845,7 @@ class CheckStats(Model):
         "byStatus",
         "down",
         "hardDown",
+        "samples",
         "availability24h",
         "availability7d",
         "availability30d",
@@ -1766,6 +1858,7 @@ class CheckStats(Model):
     byStatus: dict[str, int] | None = None
     down: int | None = None
     hardDown: int | None = None
+    samples: int | None = None
     availability24h: float | None = None
     availability7d: float | None = None
     availability30d: float | None = None
@@ -2076,13 +2169,22 @@ class CrawlReportListResponse(Model):
 
 
 class CreateChannelRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("type", "name", "enabled", "isDefault", "settings")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "type",
+        "name",
+        "enabled",
+        "isDefault",
+        "settings",
+        "auditStream",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"auditStream": ("one", "AuditStreamRequest")}
 
     type: str | None = None
     name: str | None = None
     enabled: bool | None = None
     isDefault: bool | None = None
     settings: dict[str, Any] | None = None
+    auditStream: AuditStreamRequest | None = None
 
 
 class CreateCheckGroupRequest(Model):
@@ -2368,6 +2470,14 @@ class CreateOrgRequest(Model):
     slugBase: str | None = None
 
 
+class CreatePrivateRegionRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("slug", "name", "emoji")
+
+    slug: str | None = None
+    name: str | None = None
+    emoji: str | None = None
+
+
 class CreateReportScheduleRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "name",
@@ -2586,10 +2696,11 @@ class CreateTeamRequest(Model):
 
 
 class CreateTokenRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("name", "expiresAt")
+    _fields: ClassVar[tuple[str, ...]] = ("name", "expiresAt", "scopes")
 
     name: str | None = None
     expiresAt: str | None = None
+    scopes: list[str] | None = None
 
 
 class CreateTokenResponse(Model):
@@ -3197,6 +3308,7 @@ class Error(Model):
             "CHECK_HAS_ACTIVE_INCIDENTS",
             "INVITE_LOGIN_REQUIRED",
             "INVITE_EMAIL_MISMATCH",
+            "EVIDENCE_TOKEN_FORBIDDEN",
         )
     }
 
@@ -3384,6 +3496,321 @@ class EventListResponse(Model):
 
     data: list[Event] | None = None
     pagination: CursorPagination | None = None
+
+
+class EvidenceAvailabilityResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data", "slos", "period", "generatedAt")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "data": ("list", "EvidenceAvailabilityResponseData"),
+        "slos": ("list", "EvidenceAvailabilityResponseSlos"),
+        "period": ("one", "EvidencePeriod"),
+    }
+
+    data: list[EvidenceAvailabilityResponseData] | None = None
+    slos: list[EvidenceAvailabilityResponseSlos] | None = None
+    period: EvidencePeriod | None = None
+    generatedAt: str | None = None
+
+
+class EvidenceAvailabilityResponseData(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "name",
+        "hasData",
+        "availabilityPercent",
+        "downAllPeriod",
+    )
+
+    uid: str | None = None
+    name: str | None = None
+    hasData: bool | None = None
+    availabilityPercent: float | None = None
+    downAllPeriod: bool | None = None
+
+
+class EvidenceAvailabilityResponseSlos(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "name",
+        "hasData",
+        "attainmentPercent",
+        "targetPercent",
+        "state",
+        "budgetRemainingSeconds",
+    )
+
+    uid: str | None = None
+    name: str | None = None
+    hasData: bool | None = None
+    attainmentPercent: float | None = None
+    targetPercent: float | None = None
+    state: str | None = None
+    budgetRemainingSeconds: int | None = None
+
+
+class EvidenceChangeRow(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "kind",
+        "time",
+        "end",
+        "checkUid",
+        "check",
+        "version",
+        "origin",
+        "status",
+        "actor",
+        "scope",
+        "title",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "kind": ("check_version", "maintenance_window")
+    }
+
+    kind: str | None = None
+    time: str | None = None
+    end: str | None = None
+    checkUid: str | None = None
+    check: str | None = None
+    version: int | None = None
+    origin: str | None = None
+    status: str | None = None
+    actor: str | None = None
+    scope: str | None = None
+    title: str | None = None
+
+
+class EvidenceChangesResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data", "period", "generatedAt")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "data": ("list", "EvidenceChangeRow"),
+        "period": ("one", "EvidencePeriod"),
+    }
+
+    data: list[EvidenceChangeRow] | None = None
+    period: EvidencePeriod | None = None
+    generatedAt: str | None = None
+
+
+class EvidenceIncidentRow(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "number",
+        "checkUid",
+        "check",
+        "severity",
+        "state",
+        "openedAt",
+        "acknowledgedAt",
+        "acknowledgedBy",
+        "resolvedAt",
+        "resolvedBy",
+        "durationSeconds",
+        "timeToAcknowledgeSeconds",
+        "timeToResolveSeconds",
+        "hasPostmortem",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"state": ("active", "resolved")}
+
+    uid: str | None = None
+    number: int | None = None
+    checkUid: str | None = None
+    check: str | None = None
+    severity: str | None = None
+    state: str | None = None
+    openedAt: str | None = None
+    acknowledgedAt: str | None = None
+    acknowledgedBy: str | None = None
+    resolvedAt: str | None = None
+    resolvedBy: str | None = None
+    durationSeconds: int | None = None
+    timeToAcknowledgeSeconds: int | None = None
+    timeToResolveSeconds: int | None = None
+    hasPostmortem: bool | None = None
+
+
+class EvidenceIncidentsResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data", "summary", "pagination", "period", "generatedAt")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "data": ("list", "EvidenceIncidentRow"),
+        "summary": ("one", "EvidenceIncidentsResponseSummary"),
+        "pagination": ("one", "EvidenceIncidentsResponsePagination"),
+        "period": ("one", "EvidencePeriod"),
+    }
+
+    data: list[EvidenceIncidentRow] | None = None
+    summary: EvidenceIncidentsResponseSummary | None = None
+    pagination: EvidenceIncidentsResponsePagination | None = None
+    period: EvidencePeriod | None = None
+    generatedAt: str | None = None
+
+
+class EvidenceIncidentsResponsePagination(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("cursor", "size")
+
+    cursor: str | None = None
+    size: int | None = None
+
+
+class EvidenceIncidentsResponseSummary(Model):
+    """The whole period, whatever the page"""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "incidentCount",
+        "pagedCount",
+        "acknowledgedCount",
+        "ackRate",
+        "timeToAcknowledge",
+        "timeToResolve",
+        "byResolution",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "timeToAcknowledge": ("one", "IncidentInsightsDuration"),
+        "timeToResolve": ("one", "IncidentInsightsDuration"),
+    }
+
+    incidentCount: int | None = None
+    pagedCount: int | None = None
+    acknowledgedCount: int | None = None
+    ackRate: float | None = None
+    timeToAcknowledge: IncidentInsightsDuration | None = None
+    timeToResolve: IncidentInsightsDuration | None = None
+    byResolution: dict[str, Any] | None = None
+
+
+class EvidenceIndex(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "organization",
+        "resources",
+        "auditRetention",
+        "solidpingVersion",
+        "generatedAt",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "organization": ("one", "EvidenceIndexOrganization"),
+        "resources": ("list", "EvidenceIndexResources"),
+        "auditRetention": ("one", "EvidenceIndexAuditRetention"),
+    }
+
+    organization: EvidenceIndexOrganization | None = None
+    resources: list[EvidenceIndexResources] | None = None
+    auditRetention: EvidenceIndexAuditRetention | None = None
+    solidpingVersion: str | None = None
+    generatedAt: str | None = None
+
+
+class EvidenceIndexAuditRetention(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("days", "source", "keptForever", "horizon")
+
+    days: int | None = None
+    source: str | None = None
+    keptForever: bool | None = None
+    horizon: str | None = None
+
+
+class EvidenceIndexOrganization(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "slug", "name")
+
+    uid: str | None = None
+    slug: str | None = None
+    name: str | None = None
+
+
+class EvidenceIndexResources(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "url", "description")
+
+    name: str | None = None
+    url: str | None = None
+    description: str | None = None
+
+
+class EvidenceInventoryResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data", "generatedAt")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "EvidenceInventoryRow")}
+
+    data: list[EvidenceInventoryRow] | None = None
+    generatedAt: str | None = None
+
+
+class EvidenceInventoryRow(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "name",
+        "type",
+        "target",
+        "intervalSeconds",
+        "regions",
+        "labels",
+        "enabled",
+        "escalationPolicy",
+        "channels",
+        "routing",
+        "policySource",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "labels": ("list", "EvidenceInventoryRowLabels")
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "routing": ("paged", "channel_only", "none")
+    }
+
+    uid: str | None = None
+    name: str | None = None
+    type: str | None = None
+    target: str | None = None
+    intervalSeconds: int | None = None
+    regions: list[str] | None = None
+    labels: list[EvidenceInventoryRowLabels] | None = None
+    enabled: bool | None = None
+    escalationPolicy: str | None = None
+    channels: list[str] | None = None
+    routing: str | None = None
+    policySource: str | None = None
+
+
+class EvidenceInventoryRowLabels(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("key", "value")
+
+    key: str | None = None
+    value: str | None = None
+
+
+class EvidencePeriod(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("from", "to", "timezone")
+    _aliases: ClassVar[dict[str, str]] = {"from": "from_"}
+
+    from_: str | None = None
+    to: str | None = None
+    timezone: str | None = None
+
+
+class EvidenceTokensResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data",)
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "EvidenceTokensResponseData")}
+
+    data: list[EvidenceTokensResponseData] | None = None
+
+
+class EvidenceTokensResponseData(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "name",
+        "ownerUid",
+        "ownerEmail",
+        "createdAt",
+        "lastUsedAt",
+        "expiresAt",
+    )
+
+    uid: str | None = None
+    name: str | None = None
+    ownerUid: str | None = None
+    ownerEmail: str | None = None
+    createdAt: str | None = None
+    lastUsedAt: str | None = None
+    expiresAt: str | None = None
 
 
 class ExportedDependency(Model):
@@ -4778,6 +5205,226 @@ class MessageResponse(Model):
     message: str | None = None
 
 
+class MonitoringCoverageCheck(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "checkUid",
+        "name",
+        "type",
+        "routing",
+        "policyUid",
+        "policyName",
+        "policySource",
+        "channels",
+        "reason",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "routing": ("paged", "channel_only", "none"),
+        "policySource": ("check", "group", "org_default", ""),
+        "reason": ("no_policy", "policy_reaches_nobody", "policy_reaches_no_person"),
+    }
+
+    checkUid: str | None = None
+    name: str | None = None
+    type: str | None = None
+    routing: str | None = None
+    policyUid: str | None = None
+    policyName: str | None = None
+    policySource: str | None = None
+    channels: list[str] | None = None
+    reason: str | None = None
+
+
+class MonitoringCoverageDisabledCheck(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "checkUid",
+        "name",
+        "disabledSeconds",
+        "currentlyDisabled",
+        "historyTruncated",
+        "historyStartsAt",
+        "notes",
+        "intervals",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "intervals": ("list", "MonitoringCoverageDisabledCheckIntervals")
+    }
+
+    checkUid: str | None = None
+    name: str | None = None
+    disabledSeconds: int | None = None
+    currentlyDisabled: bool | None = None
+    historyTruncated: bool | None = None
+    historyStartsAt: str | None = None
+    notes: str | None = None
+    intervals: list[MonitoringCoverageDisabledCheckIntervals] | None = None
+
+
+class MonitoringCoverageDisabledCheckIntervals(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "from",
+        "to",
+        "disabledBy",
+        "enabledBy",
+        "startedBeforePeriod",
+    )
+    _aliases: ClassVar[dict[str, str]] = {"from": "from_"}
+
+    from_: str | None = None
+    to: str | None = None
+    disabledBy: str | None = None
+    enabledBy: str | None = None
+    startedBeforePeriod: bool | None = None
+
+
+class MonitoringCoverageGap(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("step", "kind", "detail")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "kind": (
+            "no_steps",
+            "empty_step",
+            "user_gone",
+            "schedule_gone",
+            "schedule_empty",
+            "schedule_not_started",
+            "integration_off",
+            "severity_skips_people",
+        )
+    }
+
+    step: int | None = None
+    kind: str | None = None
+    detail: str | None = None
+
+
+class MonitoringCoverageMember(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "userUid",
+        "email",
+        "name",
+        "role",
+        "coveredBy",
+        "channels",
+        "emailFallbackOnly",
+        "unreached",
+        "hasUnusedMethods",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"channels": ("list", "MemberChannelCoverage")}
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "coveredBy": ("org_default", "some_checks", "none")
+    }
+
+    userUid: str | None = None
+    email: str | None = None
+    name: str | None = None
+    role: str | None = None
+    coveredBy: str | None = None
+    channels: list[MemberChannelCoverage] | None = None
+    emailFallbackOnly: bool | None = None
+    unreached: bool | None = None
+    hasUnusedMethods: bool | None = None
+
+
+class MonitoringCoveragePeriod(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("from", "to")
+    _aliases: ClassVar[dict[str, str]] = {"from": "from_"}
+
+    from_: str | None = None
+    to: str | None = None
+
+
+class MonitoringCoveragePolicy(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "policyUid",
+        "name",
+        "reachesPerson",
+        "reachesAnyone",
+        "gaps",
+        "usedBy",
+        "unused",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "gaps": ("list", "MonitoringCoverageGap"),
+        "usedBy": ("one", "MonitoringCoveragePolicyUsedBy"),
+    }
+
+    policyUid: str | None = None
+    name: str | None = None
+    reachesPerson: bool | None = None
+    reachesAnyone: bool | None = None
+    gaps: list[MonitoringCoverageGap] | None = None
+    usedBy: MonitoringCoveragePolicyUsedBy | None = None
+    unused: bool | None = None
+
+
+class MonitoringCoveragePolicyUsedBy(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("checks", "groups", "orgDefault")
+
+    checks: int | None = None
+    groups: int | None = None
+    orgDefault: bool | None = None
+
+
+class MonitoringCoverageReport(Model):
+    """Without `section`, every list is present. `checks`, `policies` and `members` are a snapshot taken at `generatedAt`; `disabledChecks` covers `period`."""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "period",
+        "generatedAt",
+        "summary",
+        "checks",
+        "policies",
+        "members",
+        "disabledChecks",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "period": ("one", "MonitoringCoveragePeriod"),
+        "summary": ("one", "MonitoringCoverageSummary"),
+        "checks": ("list", "MonitoringCoverageCheck"),
+        "policies": ("list", "MonitoringCoveragePolicy"),
+        "members": ("list", "MonitoringCoverageMember"),
+        "disabledChecks": ("list", "MonitoringCoverageDisabledCheck"),
+    }
+
+    period: MonitoringCoveragePeriod | None = None
+    generatedAt: str | None = None
+    summary: MonitoringCoverageSummary | None = None
+    checks: list[MonitoringCoverageCheck] | None = None
+    policies: list[MonitoringCoveragePolicy] | None = None
+    members: list[MonitoringCoverageMember] | None = None
+    disabledChecks: list[MonitoringCoverageDisabledCheck] | None = None
+
+
+class MonitoringCoverageSummary(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "checks",
+        "checksPaged",
+        "checksChannelOnly",
+        "checksUnrouted",
+        "policies",
+        "policiesWithGaps",
+        "policiesReachingNobody",
+        "members",
+        "membersUnreached",
+        "checksDisabledInPeriod",
+        "disabledSecondsTotal",
+    )
+
+    checks: int | None = None
+    checksPaged: int | None = None
+    checksChannelOnly: int | None = None
+    checksUnrouted: int | None = None
+    policies: int | None = None
+    policiesWithGaps: int | None = None
+    policiesReachingNobody: int | None = None
+    members: int | None = None
+    membersUnreached: int | None = None
+    checksDisabledInPeriod: int | None = None
+    disabledSecondsTotal: int | None = None
+
+
 class Notification(Model):
     """A single notification delivery audit row."""
 
@@ -4958,6 +5605,22 @@ class NotificationUser(Model):
 
     uid: str | None = None
     name: str | None = None
+
+
+class OnboardingProgress(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("steps", "doneCount", "totalCount")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"steps": ("list", "OnboardingStep")}
+
+    steps: list[OnboardingStep] | None = None
+    doneCount: int | None = None
+    totalCount: int | None = None
+
+
+class OnboardingStep(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("id", "done")
+
+    id: str | None = None
+    done: bool | None = None
 
 
 class OncallIcalFeedResponse(Model):
@@ -5251,7 +5914,15 @@ class OrgSettingsResponse(Model):
         "requireTwoFactor",
         "requireTwoFactorEnforcedByServer",
         "membersWithoutTwoFactor",
+        "auditRetentionDays",
+        "auditRetentionSource",
+        "auditRetentionDefaultDays",
+        "auditRetentionMaxDays",
     )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "auditRetentionSource": ("organization", "server")
+    }
 
     registrationEmailPattern: str | None = None
     sessionMaxDurationSeconds: int | None = None
@@ -5264,6 +5935,10 @@ class OrgSettingsResponse(Model):
     requireTwoFactor: bool | None = None
     requireTwoFactorEnforcedByServer: bool | None = None
     membersWithoutTwoFactor: int | None = None
+    auditRetentionDays: int | None = None
+    auditRetentionSource: str | None = None
+    auditRetentionDefaultDays: int | None = None
+    auditRetentionMaxDays: int | None = None
 
 
 class OrganizationMemberSummary(Model):
@@ -5336,6 +6011,50 @@ class PeriodIncidents(Model):
     longestSeconds: int | None = None
     averageSeconds: int | None = None
     totalDowntimeSeconds: int | None = None
+
+
+class PrivateRegion(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "slug",
+        "name",
+        "emoji",
+        "region",
+        "agentCount",
+        "onlineAgentCount",
+        "state",
+        "livenessMonitor",
+        "livenessMonitorOff",
+        "capabilities",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "livenessMonitor": ("one", "PrivateRegionLivenessMonitor")
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "state": ("online", "degraded", "offline", "empty")
+    }
+
+    slug: str | None = None
+    name: str | None = None
+    emoji: str | None = None
+    region: str | None = None
+    agentCount: int | None = None
+    onlineAgentCount: int | None = None
+    state: str | None = None
+    livenessMonitor: PrivateRegionLivenessMonitor | None = None
+    livenessMonitorOff: bool | None = None
+    capabilities: dict[str, str] | None = None
+
+
+class PrivateRegionLivenessMonitor(Model):
+    """The check watching this region, when it has one."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "slug", "enabled", "status")
+
+    uid: str | None = None
+    slug: str | None = None
+    enabled: bool | None = None
+    status: str | None = None
 
 
 class PromoteChecksRequest(Model):
@@ -7264,6 +7983,7 @@ class Token(Model):
         "createdAt",
         "lastUsedAt",
         "expiresAt",
+        "scopes",
     )
 
     uid: str | None = None
@@ -7272,6 +7992,7 @@ class Token(Model):
     createdAt: str | None = None
     lastUsedAt: str | None = None
     expiresAt: str | None = None
+    scopes: list[str] | None = None
 
 
 class TokenListResponse(Model):
@@ -7346,12 +8067,14 @@ class TranslationEntry(Model):
 
 
 class UpdateChannelRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("name", "enabled", "isDefault", "settings")
+    _fields: ClassVar[tuple[str, ...]] = ("name", "enabled", "isDefault", "settings", "auditStream")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"auditStream": ("one", "AuditStreamRequest")}
 
     name: str | None = None
     enabled: bool | None = None
     isDefault: bool | None = None
     settings: dict[str, Any] | None = None
+    auditStream: AuditStreamRequest | None = None
 
 
 class UpdateCheckGroupRequest(Model):
@@ -7382,6 +8105,7 @@ class UpdateCheckRequest(Model):
         "description",
         "config",
         "enabled",
+        "sample",
         "resolveOpenIncidents",
         "period",
         "regions",
@@ -7416,6 +8140,7 @@ class UpdateCheckRequest(Model):
     description: str | None = None
     config: dict[str, Any] | None = None
     enabled: bool | None = None
+    sample: bool | None = None
     resolveOpenIncidents: bool | None = None
     period: str | None = None
     regions: list[str] | None = None
@@ -7571,6 +8296,7 @@ class UpdateOrgSettingsRequest(Model):
         "reminderIntervalSeconds",
         "statusPageAllowedEmbedOrigins",
         "requireTwoFactor",
+        "auditRetentionDays",
     )
 
     registrationEmailPattern: str | None = None
@@ -7581,6 +8307,7 @@ class UpdateOrgSettingsRequest(Model):
     reminderIntervalSeconds: int | None = None
     statusPageAllowedEmbedOrigins: list[str] | None = None
     requireTwoFactor: bool | None = None
+    auditRetentionDays: int | None = None
 
 
 class UpdatePreferencesRequest(Model):
@@ -7592,6 +8319,13 @@ class UpdatePreferencesRequest(Model):
     timezone: str | None = None
     dashboardWindow: str | None = None
     glanceRows: int | None = None
+
+
+class UpdatePrivateRegionRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "emoji")
+
+    name: str | None = None
+    emoji: str | None = None
 
 
 class UpdateProfileRequest(Model):
@@ -7952,7 +8686,7 @@ class UserPreferences(Model):
     _fields: ClassVar[tuple[str, ...]] = ("locale", "timezone", "dashboardWindow", "glanceRows")
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "locale": ("en", "fr", "de", "es", "zh", "pt-BR", "pt-PT"),
+        "locale": ("en", "fr", "de", "es", "zh", "ru", "pt-BR", "pt-PT"),
         "dashboardWindow": ("24h", "7d", "30d"),
         "glanceRows": (10, 25, 50, 100),
     }
