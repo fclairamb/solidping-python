@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/fclairamb/solidping-python/compare/v0.10.0...v0.11.0) (2026-12-17)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.70.0 (was v0.69.2): private regions for an organization (`listPrivateRegions`, `createPrivateRegion`, `updatePrivateRegion`, `deletePrivateRegion`), audit stream operations to test, retry and skip its backlog (`testAuditStream`, `retryAuditStream`, `skipAuditStream`, and the server-wide `listSystemAuditStreams`, `retrySystemAuditStream`), the Evidence API for audits (`getEvidenceIndex`, `getEvidenceInventory`, `getEvidenceIncidents`, `getEvidenceChanges`, `getEvidenceAvailability` with SLO attainment, `listEvidenceTokens`), member identity mappings per integration (`listIntegrationIdentities`, `syncIntegrationIdentities`, `setIntegrationIdentity`), resolving an AI agent's A2A Agent Card (`resolveA2AAgentCard`), the monitoring coverage report (`getMonitoringCoverage`) and the getting-started guide progress (`getOnboardingProgress`) ([#35](https://github.com/fclairamb/solidping-python/issues/35)) ([d6a0c61](https://github.com/fclairamb/solidping-python/commit/d6a0c611a77de571c67e0ccaec8c4fdbf0e07ad2))
+
 ## [0.10.0](https://github.com/fclairamb/solidping-python/compare/v0.9.0...v0.10.0) (2026-12-15)
 
 
