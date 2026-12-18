@@ -5,7 +5,7 @@
 
 ### Features
 
-* **api:** update dependency fclairamb/solidping to v0.71.0 ([#37](https://github.com/fclairamb/solidping-python/issues/37)) ([60a0608](https://github.com/fclairamb/solidping-python/commit/60a0608292f251a6741c08cb1e1b37b94271ef06))
+* **api:** regenerate the SDK from SolidPing v0.71.0 (was v0.70.0): check templates (save a check as a template with `saveCheckAsTemplate`, create one from it with `createCheckFromTemplate`, list and update its linked checks with `listTemplateLinkedChecks` and `propagateTemplate`, detach one with `detachTemplateLink`, set who can read it with `setTemplateVisibility`, download it as a file with `downloadTemplateDocument`, and read shared templates with `getSharedTemplate`, `listSharedTemplates` and `resolveTemplate`), propose the allowed hosts of a JS check script (`suggestJSAllowedHosts`), and hide a status page's recent updates timeline or past incidents section (`recentUpdates.hidden`, `pastIncidents.hidden`) ([#37](https://github.com/fclairamb/solidping-python/issues/37)) ([60a0608](https://github.com/fclairamb/solidping-python/commit/60a0608292f251a6741c08cb1e1b37b94271ef06))
 
 ## [0.11.0](https://github.com/fclairamb/solidping-python/compare/v0.10.0...v0.11.0) (2026-12-17)
 
