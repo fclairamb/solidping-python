@@ -989,6 +989,7 @@ class Channel(Model):
         "lastDeliveryError",
         "auditStream",
         "secretHeaderNames",
+        "masked",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "lastDeliveryError": ("one", "ChannelLastDeliveryError"),
@@ -1009,6 +1010,7 @@ class Channel(Model):
     lastDeliveryError: ChannelLastDeliveryError | None = None
     auditStream: AuditStream | None = None
     secretHeaderNames: list[str] | None = None
+    masked: bool | None = None
 
 
 class ChannelLastDeliveryError(Model):
@@ -1058,6 +1060,8 @@ class ChannelTestResult(Model):
 
 class Check(Model):
     _fields: ClassVar[tuple[str, ...]] = (
+        "template",
+        "templateSource",
         "canEdit",
         "uid",
         "name",
@@ -1108,6 +1112,8 @@ class Check(Model):
         "scheduling",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "template": ("one", "TemplateInfo"),
+        "templateSource": ("one", "TemplateSourceInfo"),
         "warnings": ("list", "ValidationErrorField"),
         "regionWarnings": ("list", "ValidationErrorField"),
         "regionFreshness": ("list", "RegionFreshness"),
@@ -1186,6 +1192,8 @@ class Check(Model):
         "sampleState": ("pending", "ok", "unavailable"),
     }
 
+    template: TemplateInfo | None = None
+    templateSource: TemplateSourceInfo | None = None
     canEdit: bool | None = None
     uid: str | None = None
     name: str | None = None
@@ -1530,6 +1538,8 @@ class CheckLastStatusChange(Model):
 
 class CheckListItem(Model):
     _fields: ClassVar[tuple[str, ...]] = (
+        "template",
+        "templateSource",
         "canEdit",
         "uid",
         "name",
@@ -1580,6 +1590,8 @@ class CheckListItem(Model):
         "scheduling",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "template": ("one", "TemplateInfo"),
+        "templateSource": ("one", "TemplateSourceInfo"),
         "warnings": ("list", "ValidationErrorField"),
         "regionWarnings": ("list", "ValidationErrorField"),
         "regionFreshness": ("list", "RegionFreshness"),
@@ -1658,6 +1670,8 @@ class CheckListItem(Model):
         "sampleState": ("pending", "ok", "unavailable"),
     }
 
+    template: TemplateInfo | None = None
+    templateSource: TemplateSourceInfo | None = None
     canEdit: bool | None = None
     uid: str | None = None
     name: str | None = None
@@ -2185,6 +2199,131 @@ class CreateChannelRequest(Model):
     isDefault: bool | None = None
     settings: dict[str, Any] | None = None
     auditStream: AuditStreamRequest | None = None
+
+
+class CreateCheckFromTemplateRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "reminderIntervalSeconds",
+        "tracerouteOnFailure",
+        "failQuorum",
+        "name",
+        "slug",
+        "description",
+        "type",
+        "config",
+        "enabled",
+        "period",
+        "regions",
+        "placement",
+        "regionCount",
+        "regionPool",
+        "regionSpread",
+        "checkGroupUid",
+        "escalationPolicyUid",
+        "labels",
+        "flappingWindowSeconds",
+        "degradedFailures",
+        "degradedFailuresWindow",
+        "degradedSlow",
+        "degradedSlowWindow",
+        "slowThresholdMs",
+        "degradedEnabled",
+        "flapBackoffFactor",
+        "maxRecoveryMultiplier",
+        "template",
+        "linked",
+        "document",
+        "hash",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "tracerouteOnFailure": ("inherit", "on", "off"),
+        "type": (
+            "http",
+            "tcp",
+            "icmp",
+            "dns",
+            "heartbeat",
+            "email",
+            "domain",
+            "ssl",
+            "smtp",
+            "udp",
+            "ssh",
+            "pop3",
+            "imap",
+            "websocket",
+            "postgresql",
+            "ftp",
+            "sftp",
+            "js",
+            "mysql",
+            "redis",
+            "mongodb",
+            "mssql",
+            "oracle",
+            "clickhouse",
+            "grpc",
+            "kafka",
+            "mqtt",
+            "mqtt-listen",
+            "a2s",
+            "minecraft",
+            "rabbitmq",
+            "snmp",
+            "docker",
+            "systemd",
+            "host",
+            "browser",
+            "freebox_line",
+            "dnsbl",
+            "sip",
+            "kubernetes",
+            "ntp",
+            "rdp",
+            "vnc",
+            "socks5",
+            "prometheus",
+            "private-location",
+            "crawl",
+            "health",
+            "vendor-status",
+            "sleep",
+        ),
+        "placement": ("pinned", "auto"),
+    }
+
+    reminderIntervalSeconds: int | None = None
+    tracerouteOnFailure: str | None = None
+    failQuorum: Any | None = None
+    name: str | None = None
+    slug: str | None = None
+    description: str | None = None
+    type: str | None = None
+    config: dict[str, Any] | None = None
+    enabled: bool | None = None
+    period: str | None = None
+    regions: list[str] | None = None
+    placement: str | None = None
+    regionCount: int | None = None
+    regionPool: list[str] | None = None
+    regionSpread: str | None = None
+    checkGroupUid: str | None = None
+    escalationPolicyUid: str | None = None
+    labels: dict[str, str] | None = None
+    flappingWindowSeconds: int | None = None
+    degradedFailures: int | None = None
+    degradedFailuresWindow: int | None = None
+    degradedSlow: int | None = None
+    degradedSlowWindow: int | None = None
+    slowThresholdMs: int | None = None
+    degradedEnabled: bool | None = None
+    flapBackoffFactor: int | None = None
+    maxRecoveryMultiplier: int | None = None
+    template: str | None = None
+    linked: bool | None = None
+    document: Any | None = None
+    hash: str | None = None
 
 
 class CreateCheckGroupRequest(Model):
@@ -2833,10 +2972,12 @@ class DependencyWarning(Model):
 
 
 class DeviceAuthorizationRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("clientName", "clientId")
+    _fields: ClassVar[tuple[str, ...]] = ("clientName", "clientId", "redirectUri", "codeChallenge")
 
     clientName: str | None = None
     clientId: str | None = None
+    redirectUri: str | None = None
+    codeChallenge: str | None = None
 
 
 class DeviceAuthorizationResponse(Model):
@@ -2847,6 +2988,7 @@ class DeviceAuthorizationResponse(Model):
         "verification_uri_complete",
         "expires_in",
         "interval",
+        "redirect_uri",
     )
 
     device_code: str | None = None
@@ -2855,6 +2997,7 @@ class DeviceAuthorizationResponse(Model):
     verification_uri_complete: str | None = None
     expires_in: int | None = None
     interval: int | None = None
+    redirect_uri: str | None = None
 
 
 class DeviceConsentInfo(Model):
@@ -2867,6 +3010,9 @@ class DeviceConsentInfo(Model):
         "requesterIp",
         "requesterUserAgent",
         "approverIp",
+        "redirectMode",
+        "redirectVerified",
+        "extensionId",
     )
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
@@ -2881,6 +3027,9 @@ class DeviceConsentInfo(Model):
     requesterIp: str | None = None
     requesterUserAgent: str | None = None
     approverIp: str | None = None
+    redirectMode: bool | None = None
+    redirectVerified: bool | None = None
+    extensionId: str | None = None
 
 
 class DeviceConsentRequest(Model):
@@ -2892,9 +3041,10 @@ class DeviceConsentRequest(Model):
 
 
 class DeviceConsentResponse(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("approved",)
+    _fields: ClassVar[tuple[str, ...]] = ("approved", "redirectTo")
 
     approved: bool | None = None
+    redirectTo: str | None = None
 
 
 class DeviceTokenError(Model):
@@ -2907,6 +3057,7 @@ class DeviceTokenError(Model):
             "expired_token",
             "access_denied",
             "invalid_request",
+            "invalid_grant",
             "unsupported_grant_type",
         )
     }
@@ -2916,15 +3067,23 @@ class DeviceTokenError(Model):
 
 
 class DeviceTokenRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("grant_type", "device_code", "client_id")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "grant_type",
+        "device_code",
+        "client_id",
+        "code",
+        "code_verifier",
+    )
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "grant_type": ("urn:ietf:params:oauth:grant-type:device_code",)
+        "grant_type": ("urn:ietf:params:oauth:grant-type:device_code", "authorization_code")
     }
 
     grant_type: str | None = None
     device_code: str | None = None
     client_id: str | None = None
+    code: str | None = None
+    code_verifier: str | None = None
 
 
 class DeviceTokenResponse(Model):
@@ -3297,6 +3456,9 @@ class Error(Model):
             "UNAUTHORIZED",
             "FORBIDDEN",
             "CONFLICT",
+            "TEMPLATE_CANNOT_RUN",
+            "TEMPLATE_HAS_LINKED_CHECKS",
+            "TEMPLATE_SHARING_DISABLED",
             "ORGANIZATION_NOT_FOUND",
             "USER_NOT_FOUND",
             "CHECK_NOT_FOUND",
@@ -4638,6 +4800,28 @@ class LimitsResponse(Model):
     callerBucket: str | None = None
 
 
+class LinkedCheck(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "slug", "name", "organization", "state")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"state": ("upToDate", "behind")}
+
+    uid: str | None = None
+    slug: str | None = None
+    name: str | None = None
+    organization: str | None = None
+    state: str | None = None
+
+
+class LinkedChecksResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("template", "hash", "data", "hiddenCount")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "LinkedCheck")}
+
+    template: str | None = None
+    hash: str | None = None
+    data: list[LinkedCheck] | None = None
+    hiddenCount: int | None = None
+
+
 class LocalizedText(Model):
     """Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text."""
 
@@ -5975,6 +6159,14 @@ class PasskeyRegisterBeginRequest(Model):
     currentPassword: str | None = None
 
 
+class PastIncidentsSettings(Model):
+    """Past-incidents history section of a status page (the collapsed "Show past incidents" block). Replaced as a whole on update; null resets it."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("hidden",)
+
+    hidden: bool | None = None
+
+
 class PerCheckDependenciesResponse(Model):
     _fields: ClassVar[tuple[str, ...]] = ("data",)
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
@@ -6074,6 +6266,12 @@ class PromoteChecksRequestOverrides(Model):
 
     name: str | None = None
     period: str | None = None
+
+
+class PropagateTemplateRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("checkUids",)
+
+    checkUids: list[str] | None = None
 
 
 class PublicComponentImpact(Model):
@@ -6367,6 +6565,14 @@ class PublishIncidentRequest(Model):
     statusPageUid: str | None = None
     title: str | None = None
     severity: str | None = None
+
+
+class RecentUpdatesSettings(Model):
+    """Recent updates timeline of a status page (including its "Show older updates" control). Replaced as a whole on update; null resets it."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("hidden",)
+
+    hidden: bool | None = None
 
 
 class RefreshRequest(Model):
@@ -6904,6 +7110,16 @@ class SLOWindow(Model):
     start: str | None = None
     end: str | None = None
     label: str | None = None
+
+
+class SaveAsTemplateRequest(Model):
+    """Optional overrides of the template. Default name `<name> (template)`, default slug `<slug>-template`."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "description")
+
+    name: str | None = None
+    slug: str | None = None
+    description: str | None = None
 
 
 class SchedulingLoadStats(Model):
@@ -7477,16 +7693,26 @@ class StatusPageSectionSettingsInput(Model):
 class StatusPageSettings(Model):
     """Per-page display customization. Typed rather than a free-form map; unknown keys are rejected on write (VALIDATION_ERROR)."""
 
-    _fields: ClassVar[tuple[str, ...]] = ("availability", "theme", "subscriptions")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "availability",
+        "theme",
+        "subscriptions",
+        "recentUpdates",
+        "pastIncidents",
+    )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "availability": ("one", "AvailabilitySettings"),
         "theme": ("one", "ThemeSettings"),
         "subscriptions": ("one", "SubscriptionsSettings"),
+        "recentUpdates": ("one", "RecentUpdatesSettings"),
+        "pastIncidents": ("one", "PastIncidentsSettings"),
     }
 
     availability: AvailabilitySettings | None = None
     theme: ThemeSettings | None = None
     subscriptions: SubscriptionsSettings | None = None
+    recentUpdates: RecentUpdatesSettings | None = None
+    pastIncidents: PastIncidentsSettings | None = None
 
 
 class StatusPageSubscribeRequest(Model):
@@ -7916,6 +8142,136 @@ class TelegramLinkResponse(Model):
 
     url: str | None = None
     expiresAt: str | None = None
+
+
+class TemplateChange(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("path", "from", "to")
+    _aliases: ClassVar[dict[str, str]] = {"from": "from_"}
+
+    path: str | None = None
+    from_: str | None = None
+    to: str | None = None
+
+
+class TemplateConflict(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("path", "ours", "theirs")
+
+    path: str | None = None
+    ours: str | None = None
+    theirs: str | None = None
+
+
+class TemplateDocument(Model):
+    """An export document (version 2) holding one check, plus a `template` object."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("version", "checks", "template")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"template": ("one", "TemplateDocumentMeta")}
+
+    version: int | None = None
+    checks: list[dict[str, Any]] | None = None
+    template: TemplateDocumentMeta | None = None
+
+
+class TemplateDocumentMeta(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "ref",
+        "hash",
+        "name",
+        "description",
+        "type",
+        "expectedSecrets",
+        "updatedAt",
+    )
+
+    ref: str | None = None
+    hash: str | None = None
+    name: str | None = None
+    description: str | None = None
+    type: str | None = None
+    expectedSecrets: list[str] | None = None
+    updatedAt: str | None = None
+
+
+class TemplateInfo(Model):
+    """Set on a check template: a read-only projection of its `solidping-template` label."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("visibility", "expectedSecrets")
+
+    visibility: str | None = None
+    expectedSecrets: list[str] | None = None
+
+
+class TemplatePropagationEntry(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "slug",
+        "name",
+        "organization",
+        "state",
+        "action",
+        "reason",
+        "changes",
+        "conflicts",
+        "error",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "changes": ("list", "TemplateChange"),
+        "conflicts": ("list", "TemplateConflict"),
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "state": ("upToDate", "behind"),
+        "action": ("update", "none", "needsReview", "skipped", "updated", "failed"),
+        "reason": ("noAccess", "notSelected", "baseNotFound"),
+    }
+
+    uid: str | None = None
+    slug: str | None = None
+    name: str | None = None
+    organization: str | None = None
+    state: str | None = None
+    action: str | None = None
+    reason: str | None = None
+    changes: list[TemplateChange] | None = None
+    conflicts: list[TemplateConflict] | None = None
+    error: str | None = None
+
+
+class TemplatePropagationResult(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "template",
+        "hash",
+        "dryRun",
+        "checks",
+        "hiddenCount",
+        "updated",
+        "failed",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"checks": ("list", "TemplatePropagationEntry")}
+
+    template: str | None = None
+    hash: str | None = None
+    dryRun: bool | None = None
+    checks: list[TemplatePropagationEntry] | None = None
+    hiddenCount: int | None = None
+    updated: int | None = None
+    failed: int | None = None
+
+
+class TemplateSourceInfo(Model):
+    """Set on a check made from a template: a read-only projection of its reserved template labels."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("kind", "ref", "hash", "state")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "kind": ("linked", "source"),
+        "state": ("upToDate", "behind", "orphan"),
+    }
+
+    kind: str | None = None
+    ref: str | None = None
+    hash: str | None = None
+    state: str | None = None
 
 
 class TestEmailRequest(Model):
