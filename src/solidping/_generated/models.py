@@ -1085,6 +1085,7 @@ class Check(Model):
         "labels",
         "status",
         "statusChangedAt",
+        "disabledAt",
         "lastResultAt",
         "staleThresholdSeconds",
         "regionFreshness",
@@ -1217,6 +1218,7 @@ class Check(Model):
     labels: dict[str, str] | None = None
     status: str | None = None
     statusChangedAt: str | None = None
+    disabledAt: str | None = None
     lastResultAt: str | None = None
     staleThresholdSeconds: int | None = None
     regionFreshness: list[RegionFreshness] | None = None
@@ -1563,6 +1565,7 @@ class CheckListItem(Model):
         "labels",
         "status",
         "statusChangedAt",
+        "disabledAt",
         "lastResultAt",
         "staleThresholdSeconds",
         "regionFreshness",
@@ -1695,6 +1698,7 @@ class CheckListItem(Model):
     labels: dict[str, str] | None = None
     status: str | None = None
     statusChangedAt: str | None = None
+    disabledAt: str | None = None
     lastResultAt: str | None = None
     staleThresholdSeconds: int | None = None
     regionFreshness: list[RegionFreshness] | None = None
@@ -4032,6 +4036,7 @@ class GetOrgResultResponse(Model):
         "checkName",
         "metrics",
         "output",
+        "failureReason",
         "availabilityPct",
         "archived",
         "fallback",
@@ -4070,6 +4075,7 @@ class GetOrgResultResponse(Model):
     checkName: str | None = None
     metrics: dict[str, Any] | None = None
     output: dict[str, Any] | None = None
+    failureReason: str | None = None
     availabilityPct: float | None = None
     archived: bool | None = None
     fallback: ResultFallbackInfo | None = None
@@ -6034,6 +6040,7 @@ class OrgResult(Model):
         "checkName",
         "metrics",
         "output",
+        "failureReason",
         "availabilityPct",
         "archived",
     )
@@ -6068,6 +6075,7 @@ class OrgResult(Model):
     checkName: str | None = None
     metrics: dict[str, Any] | None = None
     output: dict[str, Any] | None = None
+    failureReason: str | None = None
     availabilityPct: float | None = None
     archived: bool | None = None
 
