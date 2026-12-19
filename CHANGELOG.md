@@ -5,7 +5,7 @@
 
 ### Features
 
-* **api:** update dependency fclairamb/solidping to v0.72.0 ([#39](https://github.com/fclairamb/solidping-python/issues/39)) ([941b31f](https://github.com/fclairamb/solidping-python/commit/941b31fa72c0c08ae307f60112cae44ad7ff4fef))
+* **api:** regenerate the SDK from SolidPing v0.72.0 (was v0.71.0): a check now reports when it was last disabled (`disabledAt`, omitted while it is enabled), and a failed raw result can carry a one-line cause of the failure (`failureReason`, requested with `with=failureReason` on the results endpoints) ([#39](https://github.com/fclairamb/solidping-python/issues/39)) ([941b31f](https://github.com/fclairamb/solidping-python/commit/941b31fa72c0c08ae307f60112cae44ad7ff4fef))
 
 ## [0.12.0](https://github.com/fclairamb/solidping-python/compare/v0.11.0...v0.12.0) (2026-12-18)
 
